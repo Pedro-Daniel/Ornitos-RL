@@ -27,7 +27,7 @@
             <freejoint name="root"/>
 
             <!-- Fuselagem Principal (GeoGebra): 255g total, motores inclusos aqui -->
-            <geom name="fuselagem" type="ellipsoid" fluidshape="ellipsoid" pos="0.12995 0 0" size="0.1565 0.035 0.028" mass="0.210" material="carbon_fiber"/>
+            <geom name="fuselagem" type="ellipsoid" pos="0.12995 0 0" size="0.1565 0.035 0.028" mass="0.210" material="carbon_fiber"/>
 
             <!-- Massas dos Motores (9g cada) posicionadas internamente para ajuste de CG -->
             <geom name="m_flap_l_mass" type="sphere" pos="0.09 0.02 0" size="0.01" mass="0.009" material="motor_internal"/>

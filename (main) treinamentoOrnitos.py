@@ -76,27 +76,34 @@ if __name__ == "__main__":
     os.makedirs(models_dir, exist_ok=True)
     os.makedirs(logdir, exist_ok=True)
 
-    NUM_STEPS = 2e6 # Total de steps para o treinamento
+    NUM_STEPS = 6e6 # Total de steps para o treinamento
 
     LEARN_RATE = 1e-4
 
 # --- ANOTAÇÕES DO EXPERIMENTO ---
     NOTAS_EXPERIMENTO = """
-    Objetivo: Tentativa sobe e desce com os quatérnios.
+    Objetivo: Retentativa de voo reto multidirecional com os quatérnios e RL de 64^2.
     Mudanças:
-    - Manter heading angle de 0.0 para verificar possibilidade relativa a arfagem.
-    - Continuação de treinamentodo melhor caso de treinamento multidir com 540 entradas.
-    - Angulação gamma inicial de 0°, depois 15° e por fim 30° constante.
+    - Heading angle de aleatório.
+    - Treinamento do zero.
+    - Voo reto apenas.
     - Arquitetura de 540 entradas.
-    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
-    - A angulação máxima do profundor foi alterada para 40° e a do pitch para 35°.
+    - A velocidade inicial do pássaro igualada com a velocidade alvo.
+    - A angulação do profundor alterada para 40°, pitch para 35° e flap para 50°.
+    - Modelo utilizando forcelimited com dados de servos reais.
+    - Ação passada agora representa uma normalização real do range máximo.
+    - Massas dos motores internos e da fuselagem alterada.
+    - Treino para simular no servo real com ESP32.
+    - Angulação máxima dos servos de flap alterada para 460°/s.
     """
 
-    # --- CHAVES DE CONTROLE DE TREINAMENTO ---
-    CONTINUAR_TREINO = True  # True = Continua o treino de onde parou (na mesma pasta ou em outra), False = Inicia do zero 
-    MESMA_PASTA = True  # False = Transfusão de consciência (zera os steps, nova pasta, mantém o cérebro)
+    # Notas da última reunião: Realização instrumentação do servo na simulação e na vida real com onda quadrada e verificar a curva típica. O objetivo agora é sintonizar o servo do mujoco.
 
-    NOME_BASE = "PPO_Sobe_Desce_Quat" # Nome para a pasta nova, usada se CONTINUAR_TREINO = False.
+    # --- CHAVES DE CONTROLE DE TREINAMENTO ---
+    CONTINUAR_TREINO = False  # True = Continua o treino de onde parou (na mesma pasta ou em outra), False = Inicia do zero 
+    MESMA_PASTA = False  # False = Transfusão de consciência (zera os steps, nova pasta, mantém o cérebro)
+
+    NOME_BASE = "PPO_Voo_Reto_64" # Nome para a pasta nova, usada se CONTINUAR_TREINO = False.
     NOME_RUN_ANTIGA = "PPO_Sobe_Desce_Quat" # Nome da pasta do modelo que eu quero continuar treinando (MESMA_PASTA = True) ou fazer a transfusão de consciência (MESMA_PASTA = False).
 
     # Usada apenas quando eu quiser fazer transfusão de consciência.
@@ -134,7 +141,8 @@ if __name__ == "__main__":
             print("Iniciando um novo modelo do ZERO por escolha.")
         
         # Expansão das hidden layers de 64 (standard) para 256, visto que o modelo tem 540 entradas e 4 saídas.
-        size_rede = dict(net_arch = dict(pi = [256, 256], vf = [256, 256]))
+        # size_rede = dict(net_arch = dict(pi = [256, 256], vf = [256, 256]))
+        size_rede = dict(net_arch = dict(pi = [64, 64], vf = [64, 64]))
 
         model = PPO(
             "MlpPolicy",

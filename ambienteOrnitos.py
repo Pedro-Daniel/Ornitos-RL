@@ -35,20 +35,24 @@ class OrnitoEnv(gym.Env):
         self.heading_angle = 0.0
 
         # Filtro e Frequências
-        self.dt_ia = 0.0195
+        self.dt_ia = 0.02
 
         # O relógio da FÍSICA idêntico ao do XML
-        self.dt_sim = self.model.opt.timestep # (0.0015)(666.6Hz) 
+        self.dt_sim = self.model.opt.timestep # (0.002)(500Hz) 
 
         self.alpha_sim = 1.0 - np.exp(-2 * np.pi * 7.0 * self.dt_sim) # 7.0 é a frequência de corte em Hz. Discretizado por ZOH.
         # self.alpha_sim = (2 * np.pi * 7.0 * self.dt_sim) / (2 * np.pi * 7.0 * self.dt_sim + 1)
 
-        self.passos_de_fisica_por_ia = int(self.dt_ia / self.dt_sim) # 13 passos
+        self.passos_de_fisica_por_ia = int(self.dt_ia / self.dt_sim) # 10 passos
 
         self.last_policy_action = np.zeros(5)
-        self.current_motor_target = np.zeros(5) # Guarda a posição suave atual dos servos
+        self.current_motor_angle_target_rad = np.zeros(5) # Guarda a posição suave atual dos servos
 
         self.history = deque(maxlen=25)
+
+        self.max_rastro = 150          # 150 cápsulas (3 segundos a 50Hz)
+        self.rastro_idx = 0            # Ponteiro circular no user_scn
+        self.ultima_pos_rastro = None  # Guarda apenas o último ponto (x, y, z)
 
         self.limiter_deltas = self._calculate_max_deltas() # Calcula os limites de variação para os motores com base no XML
 
@@ -87,6 +91,45 @@ class OrnitoEnv(gym.Env):
         self.ep_step = 0
 
     ################ MÉTODOS DO AMBIENTE ################
+
+    def _adicionar_capsula_rastro(self):
+        """Adiciona APENAS 1 cápsula nova a cada 20ms usando buffer circular (sem redesenhar as anteriores)."""
+        if self.viewer is None or not self.viewer.is_running():
+            return
+
+        pos_atual = self.data.qpos[:3].copy()
+
+        # No primeiro passo do episódio, apenas guarda a posição inicial
+        if self.ultima_pos_rastro is None:
+            self.ultima_pos_rastro = pos_atual
+            return
+
+        # Usa viewer.lock() para evitar qualquer flickering com a thread do OpenGL
+        with self.viewer.lock():
+            scn = self.viewer.user_scn
+            limite_geoms = min(self.max_rastro, scn.maxgeom)
+            slot = self.rastro_idx % limite_geoms
+
+            rgba_verde = np.array([0.1, 0.55, 0.2, 0.75], dtype=np.float32)
+            mujoco.mjv_initGeom(
+                scn.geoms[slot],
+                mujoco.mjtGeom.mjGEOM_CAPSULE,
+                np.zeros(3), np.zeros(3), np.zeros(9),
+                rgba_verde
+            )
+            mujoco.mjv_connector(
+                scn.geoms[slot],
+                mujoco.mjtGeom.mjGEOM_CAPSULE,
+                0.004, # 4 mm de raio
+                self.ultima_pos_rastro,
+                pos_atual
+            )
+
+            self.rastro_idx += 1
+            if scn.ngeom < limite_geoms:
+                scn.ngeom = self.rastro_idx
+
+        self.ultima_pos_rastro = pos_atual
 
 
     def _exportar_amostras_c(self, obs, max_amostras=100, nome_arquivo="sensores_voo.h"):
@@ -142,10 +185,13 @@ class OrnitoEnv(gym.Env):
         self.render_mode = mode
         if mode:
             self.viewer = mujoco.viewer.launch_passive(self.model, self.data)
+            # Ativa o eixo 3D nativo do C++ diretamente no site do Pitot:
+            self.viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
+
         elif not mode:
             self.viewer = None
 
-    # Esta função será reciclada para a randomização de domínio!
+    # Esta função será reciclada na randomização de domínio!
     # def assign_coefs_to_surfs(self, coefs:list):
     #     # IDs das geoms (certifique-se que os nomes batem com o seu XML)
     #     asas = ['wing_l', 'wing_r', 'tail'] # nomes das geoms
@@ -238,8 +284,9 @@ class OrnitoEnv(gym.Env):
         # A ordem aqui DEVE ser a mesma que a sua IA devolve na variável 'action'
         motores = ['motor_q1', 'motor_q2', 'motor_q3', 'motor_q4', 'motor_q5']
         deltas = np.zeros(5)
+        self.amplitude_rad = np.zeros(5)
         
-        v_max_rad_s = np.deg2rad(600) # Converte 600 graus/s para rad/s
+        v_max_rad_s = np.array([np.deg2rad(600), np.deg2rad(600), np.deg2rad(600), np.deg2rad(600), np.deg2rad(600)]) # Variação de ângulo máximo de cada servomotor
         max_rad_per_step = v_max_rad_s*self.dt_ia
 
         for i, nome in enumerate(motores):
@@ -248,10 +295,11 @@ class OrnitoEnv(gym.Env):
                 ctrl_range = self.model.actuator_ctrlrange[a_id] # Retorna [min, max] em radianos
                 
                 # Amplitude física total do motor (ex: max - min)
-                amplitude_rad = np.deg2rad(ctrl_range[1] - ctrl_range[0])
+                self.amplitude_rad[i] = np.deg2rad(ctrl_range[1] - ctrl_range[0])
             
-                # Regra de 3: Converte o limite físico para a escala normalizada da ação
-                deltas[i] = (max_rad_per_step / amplitude_rad) * 2.0
+                # Converte o limite físico para a escala normalizada da ação
+                deltas[i] = (max_rad_per_step[i] / self.amplitude_rad[i]) * 2.0
+                
             except:
                 print(f"Erro: Atuador '{nome}' não encontrado no modelo.")
         
@@ -263,7 +311,7 @@ class OrnitoEnv(gym.Env):
         # 1. Rastreamento de Posição (Gaussiana)
         # O uso do exp() garante que o erro máximo seja assintótico a 0, 
         # evitando o "suicídio" da IA por punições infinitas (-dist^2).
-        dist = np.linalg.norm(self.data.qpos[:3] - self.data.mocap_pos[0])
+        dist = np.linalg.norm(self.data.qpos[:3] - self.target_buffer[0])
         r_pos = np.exp(-0.2 * (dist**2)) # Retorna 1 se perfeito, cai suavemente para 0 se longe
 
         # # 2. Estabilidade Angular (Média Móvel do Buffer Preditivo)
@@ -283,7 +331,7 @@ class OrnitoEnv(gym.Env):
         # erro_pitch = pitch - gamma_gradual
         # r_att = np.exp(-2.0 * (erro_pitch**2 + roll**2))
 
-        # 2. Estabilidade Angular (Antecipação Extrema / Preditiva)
+        # 2. Estabilidade Angular (Antecipação Preditiva)
         mat = self.data.body('torso').xmat.reshape(3, 3)
         pitch = np.arcsin(np.clip(mat[2, 0], -1.0, 1.0))
         roll = np.arctan2(mat[2, 1], mat[2, 2])
@@ -317,10 +365,8 @@ class OrnitoEnv(gym.Env):
 
         pqr = self.data.qvel[3:6]  # Vel Angular
         qj = self.data.qpos[7:12]  # Juntas
-        
-        vel_global = self.data.qvel[:3]
-        vel_local = mat_global_to_local @ vel_global
-        vx = np.array([vel_local[0]]) 
+
+        vx = np.array([self.data.sensor('pitot').data[0]])
         
         # Concatena quat(4) + pqr(3) + qj(5) + vx(1) + last_action(5) = 18 valores
         current_obs = np.concatenate([quat, pqr, qj, vx, self.last_policy_action])
@@ -337,6 +383,18 @@ class OrnitoEnv(gym.Env):
         return np.concatenate([np.array(self.history).flatten(), np.array(future_traj).flatten()])
 
     def step(self, action):
+
+        # Grava a posição do pássaro a cada 20ms (50Hz) e atualiza os cilindros verdes se o viewer estiver ativo
+        if self.render_mode:
+            # Atualiza a visualização das esferas (0 é a vermelha atual, 1-5 as laranjas)
+            self.data.mocap_pos[0] = self.target_buffer[0]
+            # self.data.mocap_pos[6] = self.target_buffer[0] # Mockup área de morte
+            self.data.mocap_pos[1] = self.target_buffer[6]
+            self.data.mocap_pos[2] = self.target_buffer[12]
+            self.data.mocap_pos[3] = self.target_buffer[18]
+            self.data.mocap_pos[4] = self.target_buffer[24]
+            self.data.mocap_pos[5] = self.target_buffer[30]
+            self._adicionar_capsula_rastro()
 
         # 1. Rate Limiter (A 50Hz): Limita o quão brusca a política pode ser de um passo pro outro
         target_action = np.clip(action, self.last_policy_action - self.limiter_deltas, self.last_policy_action + self.limiter_deltas)
@@ -358,24 +416,18 @@ class OrnitoEnv(gym.Env):
         self._avancar_gerador_alvo()
         self.target_buffer.append(np.copy(self.pos_alvo_gerador))
 
-        # Atualiza a visualização das esferas para você (0 é a vermelha atual, 1-5 as laranjas)
-        self.data.mocap_pos[0] = self.target_buffer[0]
-        # # self.data.mocap_pos[6] = self.target_buffer[0] # Mockup área de morte
-        self.data.mocap_pos[1] = self.target_buffer[6]
-        self.data.mocap_pos[2] = self.target_buffer[12]
-        self.data.mocap_pos[3] = self.target_buffer[18]
-        self.data.mocap_pos[4] = self.target_buffer[24]
-        self.data.mocap_pos[5] = self.target_buffer[30]
-
         # 2. Loop da Física (A 666Hz)
         for _ in range(self.passos_de_fisica_por_ia):
             # Filtro Passa-Baixa INTERPOLADO a cada passo do MuJoCo
-            self.current_motor_target = self.alpha_sim * target_action + (1 - self.alpha_sim) * self.current_motor_target
+            self.current_motor_angle_target_rad = self.alpha_sim * target_action + (1 - self.alpha_sim) * self.current_motor_angle_target_rad
             
             # Envia a curva suave para os motores
-            self.data.ctrl[:] = self.current_motor_target
+            self.data.ctrl[:] = self.current_motor_angle_target_rad * (self.amplitude_rad/2.0)
 
             mujoco.mj_step(self.model, self.data)
+
+            if hasattr(self, 'telemetria') and self.telemetria is not None:
+                self.telemetria.registrar_passo()
 
             if np.any(np.abs(self.data.qvel) > 150) or np.any(np.isnan(self.data.qpos)):
                 # self.data.qpos[2] = 0.0
@@ -385,10 +437,10 @@ class OrnitoEnv(gym.Env):
 
             # Sincroniza o visualizador a cada passo de física se estiver ativo
             if self.render_mode and self.viewer.is_running():
-                self.viewer.sync()
-                self.viewer.cam.lookat = self.data.body('target').xpos
+                self.viewer.cam.lookat = self.data.body('torso').xpos
                 self.viewer.cam.distance = 6.0
-                time.sleep((self.dt_ia/13.0)/1.0)
+                self.viewer.sync() # Sincroniza com a placa de vídeo
+                time.sleep((self.dt_sim)/2.0)
             
             # Mostra o pitch atual a cada momento.
             # mat = self.data.body('torso').xmat.reshape(3, 3)
@@ -411,7 +463,7 @@ class OrnitoEnv(gym.Env):
         # Limite de 90 graus (pi/2 radianos)
         morte_orientacao = abs(pitch) > (np.pi/2.0) or abs(roll) > (np.pi/2.0)
 
-        dist = np.linalg.norm(self.data.qpos[:3] - self.data.mocap_pos[0])
+        dist = np.linalg.norm(self.data.qpos[:3] - self.target_buffer[0])
         
         # O episódio termina se sair da área OU se capotar/empinar 90°
         # terminated = bool(dist > lim_area)
@@ -457,7 +509,7 @@ class OrnitoEnv(gym.Env):
         self.ep_counter += 1
         
         # print(f"Ángulo do episódio (graus): {np.rad2deg(self.heading_angle)}")
-        self.heading_angle = 0.0
+        # self.heading_angle = 0.0
         self.target_heading = self.heading_angle
         # -------------------------------------------
         
@@ -478,7 +530,7 @@ class OrnitoEnv(gym.Env):
             self.history.append(np.zeros(num_sensors))
 
         self.last_policy_action = np.zeros(5)
-        self.current_motor_target = np.zeros(5)
+        self.current_motor_angle_target_rad = np.zeros(5)
 
         # ATUALIZA A FÍSICA CINEMÁTICA ANTES DO PASSO 1 (Evita os erros NaN)
         mujoco.mj_forward(self.model, self.data)
@@ -525,11 +577,18 @@ class OrnitoEnv(gym.Env):
 
         # Posiciona todas as esferas corretamente no instante t=0
         self.data.mocap_pos[0] = self.target_buffer[0]
+        # self.data.mocap_pos[6] = self.target_buffer[0] # Mockup área de morte
         self.data.mocap_pos[1] = self.target_buffer[6]
         self.data.mocap_pos[2] = self.target_buffer[12]
         self.data.mocap_pos[3] = self.target_buffer[18]
         self.data.mocap_pos[4] = self.target_buffer[24]
         self.data.mocap_pos[5] = self.target_buffer[30]
+
+        self.rastro_idx = 0
+        self.ultima_pos_rastro = None
+        if self.render_mode and self.viewer is not None:
+            with self.viewer.lock():
+                self.viewer.user_scn.ngeom = 0
 
         return self._get_obs(), {}
 

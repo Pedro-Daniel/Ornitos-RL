@@ -6,12 +6,15 @@ import numpy as np
 import time
 from pynput import keyboard
 
+# SEMPRE OPERAR COMENTANDO AS JUNTAS (JOINT) NO ARQUIVO XML
+# SEMPRE OPERAR COMENTANDO OS ATUADORES (ACTUATOR) NO ARQUIVO XML
+
 # Configurações de controle
-xml_path = "Modelos XML/Current_Model.xml"
+xml_path = "Modelos XML/Current_Model marginalmente estavel.xml"
 
 TAXA_MUDANCA = 1.0  # Velocidade da mudança da cauda (unidades por segundo)
 
-ctrl_cauda = -1.0 #Trimagem, maior distância = 55.25m
+ctrl_cauda = 0.0 #Trimagem, maior distância = 55.25m
 
 # Gerenciamento de estado do teclado
 keys_pressed = set()
@@ -33,6 +36,10 @@ def on_release(key):
 # Inicia o Listener em background
 listener = keyboard.Listener(on_press = on_press, on_release = on_release)
 listener.start()
+
+def write_to_file(text):
+    with open("textEditor.txt", "a") as file:
+        file.write(f"{text}\n")
 
 def test_gliding(v_initial):
     global ctrl_cauda
@@ -58,7 +65,7 @@ def test_gliding(v_initial):
         viewer.cam.distance = 4.0
         time.sleep(3)
 
-        while viewer.is_running() and data.qpos[2] > 0.05:
+        while viewer.is_running():
             step_start = time.time()
             
             # Lógica de "Segurar": Incrementa baseado no timestep da simulação
@@ -71,16 +78,17 @@ def test_gliding(v_initial):
             ctrl_cauda = np.clip(ctrl_cauda, -1.0, 1.0)
             
             # Aplicar o comando
-            data.ctrl[actuator_id] = ctrl_cauda
+            # data.ctrl[actuator_id] = ctrl_cauda
             
             mujoco.mj_step(model, data)
             
-            # Print de feedback no terminal
-            if int(data.time * 10) % 10 == 0:
-                mat = data.body('torso').xmat.reshape(3, 3)
-                pitch_rad = np.arcsin(mat[2, 0])
-                pitch = np.degrees(pitch_rad)
-                print(f"T: {data.time:.1f}s | Alt: {data.qpos[2]:.2f}m | Dist: {data.qpos[0]:.2f}m | VelX: {data.qvel[0]:.1f}m/s | Pitch: {pitch:.1f}° | Cntrl Cauda: {ctrl_cauda:.3f}")
+            mat = data.body('torso').xmat.reshape(3, 3)
+            pitch = np.degrees(np.arcsin(np.clip(mat[2, 0], -1.0, 1.0)))
+            write_to_file(f"{data.time:.4f};{pitch:.6f}")
+
+            if data.time % 0.1 < model.opt.timestep:
+                print(f"T: {data.time:.1f}s | Pitch: {pitch:.2f}°")
+                pass
             
             # Câmera de Perseguição
             viewer.cam.lookat = data.body('torso').xpos
@@ -94,4 +102,4 @@ def test_gliding(v_initial):
             if time_until_next_step > 0:
                 time.sleep(time_until_next_step)
 
-test_gliding(5.0)
+test_gliding(3.8)

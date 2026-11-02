@@ -5,13 +5,16 @@ import time
 from pynput import keyboard
 
 # --- CONFIGURAÇÕES DO BATIMENTO (FLAPPING) ---
-FREQUENCIA = 3.0    # Hz (Batimentos por segundo) A máxima deve ser de 3.33Hz
+FREQUENCIA = 2.3    # Hz (Batimentos por segundo) A máxima deve ser de 3.33Hz
 AMPLITUDE = 1.0     # Fração do range total da junta (0.0 a 1.0)
 TAXA_CAUDA = 0.5     # Velocidade de resposta da cauda
 
 xml_path = "Modelos XML/Current_Model.xml"
 keys_pressed = set()
 ctrl_cauda = 0.17213 #Quase Trimado 3Hz
+
+limites_graus = np.array([50.0, 35.0, 50.0, 35.0, 40.0])
+limites_rad = np.deg2rad(limites_graus)
 
 def on_press(key):
     try:
@@ -46,23 +49,29 @@ def test_flapping_flight(v_initial):
 
         viewer.cam.lookat = data.body('torso').xpos
         viewer.cam.distance = 8.0
-        time.sleep(3)
+        # time.sleep(3)
 
         while viewer.is_running() and data.qpos[2] > 0.3:
             step_start = time.time()
             
             # 1. CÁLCULO DA SENOIDE (Flapping)
             # q(t) = A * sin(2 * pi * f * t)
-            sinal_asa = AMPLITUDE * np.sin(2 * np.pi * FREQUENCIA * data.time)
+            sinal_asa = AMPLITUDE * np.deg2rad(45.0) * np.sin(2 * np.pi * FREQUENCIA * data.time)
             
-            data.ctrl[f_esq] = -sinal_asa
-            data.ctrl[f_dir] = sinal_asa # Asas batem em fase
+            # data.ctrl[f_esq] = -sinal_asa * limites_rad[0]
+            # data.ctrl[f_dir] = sinal_asa * limites_rad[2] # Asas batem em fase
             
             # 2. CONTROLE MANUAL DA CAUDA (W/S)
             if 's' in keys_pressed: ctrl_cauda += TAXA_CAUDA * model.opt.timestep
             if 'x' in keys_pressed: ctrl_cauda -= TAXA_CAUDA * model.opt.timestep
             ctrl_cauda = np.clip(ctrl_cauda, -1.0, 1.0)
-            data.ctrl[cauda] = ctrl_cauda
+            # data.ctrl[cauda] = ctrl_cauda
+
+            data.ctrl[0] = -sinal_asa * limites_rad[0]
+            data.ctrl[1] = sinal_asa * limites_rad[1]
+            data.ctrl[2] = sinal_asa * limites_rad[2]
+            data.ctrl[3] = sinal_asa * limites_rad[3]
+            data.ctrl[4] = 0.2*sinal_asa * limites_rad[4]
             
             mujoco.mj_step(model, data)
             

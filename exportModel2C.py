@@ -46,5 +46,5 @@ def exportar_pesos_para_c(caminho_modelo, arquivo_saida="policy_pesos.h"):
     print(f"Sucesso! Pesos formatados e salvos em: {arquivo_saida}")
 
 # Substitua pelo caminho do seu modelo de gabarito
-caminho_do_zip = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Multidirecional/PPO_Voo_Reto_Multidirecional_1399944_steps.zip"
+caminho_do_zip = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_64/PPO_Voo_Reto_64_5499780_steps.zip"
 exportar_pesos_para_c(caminho_do_zip)
