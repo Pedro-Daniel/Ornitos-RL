@@ -43,18 +43,24 @@ class TelemetriaOrnitos:
         self.torque_nm.append(np.copy(d.actuator_force[:5]))
 
     def processar_dados_eletricos(self):
-        """Converte o histórico mecânico de 500Hz em Tensão (V) e Corrente (A) exigidas."""
-        tau = np.array(self.torque_nm)        # shape (N, 5)
-        omega = np.array(self.qvel_real_rads) # shape (N, 5)
+        """Converte o histórico mecânico de 500Hz em Tensão (V) e Corrente (A) reais do motor CC."""
+        tau_act = np.array(self.torque_nm)        # d.actuator_force = tau_stall * (V / V_nom)
+        omega = np.array(self.qvel_real_rads)     # Velocidade angular real (rad/s)
+        b_juntas = self.env.model.dof_damping[6:11]
 
-        frac_torque = tau / self.tau_stall
-        frac_vel = omega / self.omega_noload
-        tensao_exigida = self.v_nominal * (frac_torque + frac_vel)
+        # 1. Tensão aplicada pela Ponte H (já limitada em ±6.0V pela saturação do XML)
+        frac_tensao = tau_act / self.tau_stall
+        tensao_aplicada = self.v_nominal * frac_tensao
 
-        corrente_motor = self.i_idle + (self.i_stall - self.i_idle) * np.abs(frac_torque)
+        # 2. Torque líquido no eixo (descontando a FCEM modelada pelo damping da junta)
+        tau_eixo = tau_act - (b_juntas * omega)
+        frac_corrente = np.abs(tau_eixo) / self.tau_stall
+
+        # 3. Corrente de armadura estimada e dreno total no barramento do UBEC
+        corrente_motor = self.i_idle + (self.i_stall - self.i_idle) * frac_corrente
         corrente_total_ubec = np.sum(corrente_motor, axis=1)
 
-        return tensao_exigida, corrente_motor, corrente_total_ubec
+        return tensao_aplicada, corrente_motor, corrente_total_ubec
 
 
 def handle_flight_plots(telemetria: TelemetriaOrnitos, flag="action_4_actual", janela_s=1.0):
@@ -68,7 +74,11 @@ def handle_flight_plots(telemetria: TelemetriaOrnitos, flag="action_4_actual", j
     ctrl_lpf = np.array(telemetria.ctrl_lpf_rad)
     qpos = np.array(telemetria.qpos_real_rad)
     torque_arr = np.array(telemetria.torque_nm)
+
     tensao, corrente, corrente_ubec = telemetria.processar_dados_eletricos()
+
+    # print(f"Corrente máxima UBEC {max(corrente_ubec)}")
+    # print(f"Corrente média UBEC {sum(corrente_ubec)/len(corrente_ubec)}")
 
     # Identifica apenas os índices onde a IA atualizou a ação (1ª amostra de cada ep_step -> 50Hz)
     # Isso elimina os degraus horizontais do ZOH e traça a reta na frequência da IA!

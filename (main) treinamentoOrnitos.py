@@ -82,19 +82,18 @@ if __name__ == "__main__":
 
 # --- ANOTAÇÕES DO EXPERIMENTO ---
     NOTAS_EXPERIMENTO = """
-    Objetivo: Retentativa de voo reto multidirecional com os quatérnios e RL de 64^2.
+    Objetivo: Voo reto multidirecional usando servos calibrados.
     Mudanças:
-    - Heading angle de aleatório.
+    - Heading angle aleatório.
     - Treinamento do zero.
     - Voo reto apenas.
     - Arquitetura de 540 entradas.
-    - A velocidade inicial do pássaro igualada com a velocidade alvo.
-    - A angulação do profundor alterada para 40°, pitch para 35° e flap para 50°.
-    - Modelo utilizando forcelimited com dados de servos reais.
+    - Velocidade inicial igual a velocidade do alvo.
+    - Servos ajustados conforme Matlab.
     - Ação passada agora representa uma normalização real do range máximo.
     - Massas dos motores internos e da fuselagem alterada.
-    - Treino para simular no servo real com ESP32.
-    - Angulação máxima dos servos de flap alterada para 460°/s.
+    - Removido cálculo de max_deltas. Agora a velocidade máxima é determinada pelo modelo do atuador.
+    - Removido o filtro passa baixas para não atenuar mais ainda o torque dos atuadores (sugestão do Gemini).
     """
 
     # Notas da última reunião: Realização instrumentação do servo na simulação e na vida real com onda quadrada e verificar a curva típica. O objetivo agora é sintonizar o servo do mujoco.
@@ -103,7 +102,7 @@ if __name__ == "__main__":
     CONTINUAR_TREINO = False  # True = Continua o treino de onde parou (na mesma pasta ou em outra), False = Inicia do zero 
     MESMA_PASTA = False  # False = Transfusão de consciência (zera os steps, nova pasta, mantém o cérebro)
 
-    NOME_BASE = "PPO_Voo_Reto_64" # Nome para a pasta nova, usada se CONTINUAR_TREINO = False.
+    NOME_BASE = "PPO_Voo_Reto_Tuned" # Nome para a pasta nova, usada se CONTINUAR_TREINO = False.
     NOME_RUN_ANTIGA = "PPO_Sobe_Desce_Quat" # Nome da pasta do modelo que eu quero continuar treinando (MESMA_PASTA = True) ou fazer a transfusão de consciência (MESMA_PASTA = False).
 
     # Usada apenas quando eu quiser fazer transfusão de consciência.

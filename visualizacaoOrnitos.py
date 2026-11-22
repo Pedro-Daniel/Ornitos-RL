@@ -1,4 +1,3 @@
-from OpenGL.GL.ARB import invalidate_subdata
 import gymnasium as gym
 from stable_baselines3 import PPO
 
@@ -20,7 +19,8 @@ env.unwrapped.telemetria = telemetria # Permite gravação a 500Hz se adicionado
 # 2. Carregar o modelo treinado
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Sobe_Desce_11/PPO_Sobe_Desce_11_799968_steps.zip" #Melhor exemplo voo reto
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_novo_32 (15pc)c/PPO_Voo_Reto_novo_32 (15pc)c_1099956_steps.zip" # Treinado 600°/s
-model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_64_1/PPO_Voo_Reto_64_1_2999880_steps.zip"
+# model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_64_1/PPO_Voo_Reto_64_1_2999880_steps.zip"
+model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Tuned/PPO_Voo_Reto_Tuned_final.zip"
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_64_2/PPO_Voo_Reto_64_2_5699772_steps.zip"
 
 model = PPO.load(model_path, env=env, learning_rate=1e-4)
