@@ -1,7 +1,8 @@
+from OpenGL.GL.ARB import invalidate_subdata
 import gymnasium as gym
 from stable_baselines3 import PPO
 
-from ambienteOrnitos import OrnitoEnv
+from ambienteOrnitos2 import OrnitoEnv
 from graficosOrnitos import TelemetriaOrnitos, handle_flight_plots
 
 # --- ESCOLHA A FLAG INICIAL DO GRÁFICO ---
@@ -20,7 +21,10 @@ env.unwrapped.telemetria = telemetria # Permite gravação a 500Hz se adicionado
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Sobe_Desce_11/PPO_Sobe_Desce_11_799968_steps.zip" #Melhor exemplo voo reto
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_novo_32 (15pc)c/PPO_Voo_Reto_novo_32 (15pc)c_1099956_steps.zip" # Treinado 600°/s
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_64_1/PPO_Voo_Reto_64_1_2999880_steps.zip"
-model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Tuned/PPO_Voo_Reto_Tuned_final.zip"
+# model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Tuned/PPO_Voo_Reto_Tuned_final.zip"
+# model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Normalized/PPO_Voo_Reto_Normalized_7499700_steps.zip"
+model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Normalized_Randomized/PPO_Voo_Reto_Normalized_Randomized_7899684_steps.zip"
+
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_64_2/PPO_Voo_Reto_64_2_5699772_steps.zip"
 
 model = PPO.load(model_path, env=env, learning_rate=1e-4)

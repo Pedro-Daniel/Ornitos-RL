@@ -5,7 +5,7 @@ import mujoco
 import gymnasium as gym
 from stable_baselines3 import PPO
 
-from ambienteOrnitos import OrnitoEnv
+from ambienteOrnitos2 import OrnitoEnv
 from graficosOrnitos import TelemetriaOrnitos, handle_flight_plots
 
 

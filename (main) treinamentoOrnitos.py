@@ -7,7 +7,7 @@ from stable_baselines3.common.logger import configure
 from stable_baselines3.common.vec_env import SubprocVecEnv 
 from stable_baselines3.common.monitor import Monitor
 
-from ambienteOrnitos import OrnitoEnv
+from ambienteOrnitos2 import OrnitoEnv
 
 MAX_STEPS = 5000
 
@@ -76,40 +76,36 @@ if __name__ == "__main__":
     os.makedirs(models_dir, exist_ok=True)
     os.makedirs(logdir, exist_ok=True)
 
-    NUM_STEPS = 6e6 # Total de steps para o treinamento
+    NUM_STEPS = 8e6 # Total de steps para o treinamento
 
     LEARN_RATE = 1e-4
 
 # --- ANOTAÇÕES DO EXPERIMENTO ---
     NOTAS_EXPERIMENTO = """
-    Objetivo: Voo reto multidirecional usando servos calibrados.
+    Objetivo: Voo reto multidirecional usando servos calibrados com normalização e randomização de domínio.
     Mudanças:
+    - Flag de randomização de domínio como True.
     - Heading angle aleatório.
-    - Treinamento do zero.
-    - Voo reto apenas.
+    - Treinamento continuado do modelo PPO_Voo_Reto_Normalized_7499700_steps.
+    - Voo reto multidirecional apenas.
     - Arquitetura de 540 entradas.
     - Velocidade inicial igual a velocidade do alvo.
-    - Servos ajustados conforme Matlab.
+    - Servos do XML ajustados conforme Matlab.
     - Ação passada agora representa uma normalização real do range máximo.
-    - Massas dos motores internos e da fuselagem alterada.
+    - Inputs da rede neural agora estão todos normalizados entre [-1.0 : 1.0]
     - Removido cálculo de max_deltas. Agora a velocidade máxima é determinada pelo modelo do atuador.
-    - Removido o filtro passa baixas para não atenuar mais ainda o torque dos atuadores (sugestão do Gemini).
+    - Retorno do filtro passa baixas de 7Hz. 
     """
 
-    # Notas da última reunião: Realização instrumentação do servo na simulação e na vida real com onda quadrada e verificar a curva típica. O objetivo agora é sintonizar o servo do mujoco.
-
     # --- CHAVES DE CONTROLE DE TREINAMENTO ---
-    CONTINUAR_TREINO = False  # True = Continua o treino de onde parou (na mesma pasta ou em outra), False = Inicia do zero 
+    CONTINUAR_TREINO = True  # True = Continua o treino de onde parou (na mesma pasta ou em outra), False = Inicia do zero 
     MESMA_PASTA = False  # False = Transfusão de consciência (zera os steps, nova pasta, mantém o cérebro)
 
-    NOME_BASE = "PPO_Voo_Reto_Tuned" # Nome para a pasta nova, usada se CONTINUAR_TREINO = False.
-    NOME_RUN_ANTIGA = "PPO_Sobe_Desce_Quat" # Nome da pasta do modelo que eu quero continuar treinando (MESMA_PASTA = True) ou fazer a transfusão de consciência (MESMA_PASTA = False).
+    NOME_BASE = "PPO_Voo_Reto_Normalized_Randomized" # Nome para a pasta nova, usada se CONTINUAR_TREINO = False.
+    NOME_RUN_ANTIGA = "PPO_Voo_Reto_Normalized" # Nome da pasta do modelo que eu quero continuar treinando (MESMA_PASTA = True) ou fazer a transfusão de consciência (MESMA_PASTA = False).
 
     # Usada apenas quando eu quiser fazer transfusão de consciência.
-    # path_do_ultimo_checkpoint = f"{models_dir}/PPO_Voo_Reto_novo_31/PPO_Voo_Reto_novo_31_6699732_steps.zip " # Caminho dentro da pasta de modelos com o nome do modelo que eu quero carregar.
-
-    # path_do_ultimo_checkpoint = f"{models_dir}/PPO_Sobe_Desce_8/PPO_Sobe_Desce_8_1199952_steps.zip"
-    path_do_ultimo_checkpoint = f"{models_dir}/PPO_Sobe_Desce_Quat/PPO_Sobe_Desce_Quat_3999840_steps.zip"
+    path_do_ultimo_checkpoint = f"{models_dir}/PPO_Voo_Reto_Normalized/PPO_Voo_Reto_Normalized_7499700_steps.zip"
 
     NUM_ENVS = 6
 
