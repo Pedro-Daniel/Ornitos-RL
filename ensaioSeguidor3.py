@@ -44,6 +44,10 @@ KD_LAT = 0.35          # Amortecimento antecipativo pela velocidade lateral
 DAMPING_SLIP = 4.0     # Amortecimento do estimador vy_body_est (era 2.5)
 LIMITE_ERRO_LAT = 2.1  # Saturação lateral exclusiva (metros)
 
+PARAM_RANDOMIZATION = False
+SENSOR_NOISE = True
+NORMALIZAR_OBS = False
+
 # ==============================================================================
 
 
@@ -66,6 +70,10 @@ class OrnitoEnvSeguidorVirtual(OrnitoEnv):
         yaw_rate_cmd_deg_s=0.0,
     ):
         super().__init__()
+        param_randomization=PARAM_RANDOMIZATION,
+        sensor_noise=SENSOR_NOISE,
+        normalizar_obs=NORMALIZAR_OBS,
+
         self.janela_integrador = janela_integrador
         self.janela_infinita = (janela_integrador == -1) or np.isinf(janela_integrador)
         self.usar_barometro = usar_barometro
@@ -120,7 +128,7 @@ class OrnitoEnvSeguidorVirtual(OrnitoEnv):
         ], dtype=np.float64)
         self.z_ideal_rel += v_z * self.dt_ia
 
-    def _gerar_trajetoria_virtual_local(self, atualizar_integrador=True):
+    def _gerar_trajetoria_virtual_local(self, quat, pqr, vx_pitot, atualizar_integrador=True):
         """Gera os 30 pontos futuros no referencial LOCAL da aeronave."""
         quat = self.data.qpos[3:7]
         vx_pitot = float(self.data.sensor('pitot').data[0])
@@ -149,7 +157,8 @@ class OrnitoEnvSeguidorVirtual(OrnitoEnv):
         ], dtype=np.float64)
 
         # 1. Estimativa de velocidade no corpo (Pitot + escorregamento lateral amortecido)
-        r_gyro = float(self.data.qvel[5])
+        # r_gyro = float(self.data.qvel[5])
+        r_gyro = float(pqr[2])
         if atualizar_integrador:
             ay_slip = -9.81 * R_b2w[2, 1] - r_gyro * vx_pitot - DAMPING_SLIP * self.vy_body_est
             self.vy_body_est += ay_slip * self.dt_ia
@@ -193,54 +202,18 @@ class OrnitoEnvSeguidorVirtual(OrnitoEnv):
             self.erro_acumulado_world[2],
         ], dtype=np.float64)
 
-        # r_gyro = float(self.data.qvel[5])  # Taxa de guinada (yaw rate) do giroscópio
-        # if atualizar_integrador:
-        #     ay_slip = -9.81 * R_b2w[2, 1] - r_gyro * vx_pitot - 2.5 * self.vy_body_est
-        #     self.vy_body_est += ay_slip * self.dt_ia
-
-        # vz_body_est = -(R_b2w[2, 0] / max(R_b2w[2, 2], 0.2)) * vx_pitot
-        # v_bird_world_est = R_b2w @ np.array(
-        #     [vx_pitot, self.vy_body_est, vz_body_est], dtype=np.float64
-        # )
-
-        # # 2. Atualização do integrador de posição (janela configurável)
-        # if atualizar_integrador:
-        #     delta_erro_world = (v_cmd_world - v_bird_world_est) * self.dt_ia
-
-        #     if self.janela_infinita:
-        #         self.erro_acumulado_world += delta_erro_world
-        #         # Anti-windup preservando a direção no plano XY
-        #         norma_xy = np.linalg.norm(self.erro_acumulado_world[:2])
-        #         if norma_xy > self.limite_erro_virtual:
-        #             self.erro_acumulado_world[:2] *= self.limite_erro_virtual / norma_xy
-        #         self.erro_acumulado_world[2] = np.clip(
-        #             self.erro_acumulado_world[2],
-        #             -self.limite_erro_virtual,
-        #             self.limite_erro_virtual,
-        #         )
-        #         erro_rel_global = self.erro_acumulado_world.copy()
-
-        #     elif self.janela_integrador == 0:
-        #         erro_rel_global = np.zeros(3, dtype=np.float64)
-
-        #     else:
-        #         self.hist_erro_world.append(delta_erro_world)
-        #         erro_rel_global = np.sum(self.hist_erro_world, axis=0)
-        # else:
-        #     erro_rel_global = np.zeros(3, dtype=np.float64)
-
         # 3. Leitura do barômetro relativo para correção do eixo Z
         if self.usar_barometro:
             # Sinal ideal do barômetro (altitude relativa ao instante inicial t = 0)
             z_baro_rel = float(self.data.qpos[2]) - self.z_inicial
-            self.z_est_rel = z_baro_rel
+            # self.z_est_rel = z_baro_rel
 
             # --- TESTE FUTURO: BARÔMETRO REALISTA (DISCRETIZAÇÃO + RUÍDO + FILTRO COMPLEMENTAR) ---
-            # passo_baro = 0.02    # Resolução típica MS5611 / BMP388 (~2 cm)
-            # sigma_baro = 0.12    # Ruído branco típico (~12 cm)
-            # beta_comp  = 0.03    # Peso do barômetro no filtro complementar (a 50 Hz)
-            # z_baro_sujo = passo_baro * np.floor(z_baro_rel / passo_baro) + np.random.normal(0.0, sigma_baro)
-            # self.z_est_rel = (1.0 - beta_comp) * (self.z_est_rel + v_bird_world_est[2] * self.dt_ia) + beta_comp * z_baro_sujo
+            passo_baro = 0.02    # Resolução típica MS5611 / BMP388 (~2 cm)
+            sigma_baro = 0.12    # Ruído branco típico (~12 cm)
+            beta_comp  = 0.03    # Peso do barômetro no filtro complementar (a 50 Hz)
+            z_baro_sujo = passo_baro * np.floor(z_baro_rel / passo_baro) + np.random.normal(0.0, sigma_baro)
+            self.z_est_rel = (1.0 - beta_comp) * (self.z_est_rel + v_bird_world_est[2] * self.dt_ia) + beta_comp * z_baro_sujo
             # ---------------------------------------------------------------------------------------
 
             erro_rel_global[2] = self.z_ideal_rel - self.z_est_rel
@@ -368,25 +341,41 @@ class OrnitoEnvSeguidorVirtual(OrnitoEnv):
         self._atualizar_cilindro_ideal()
 
     def _get_obs(self, atualizar_integrador=True):
-        quat = self.data.qpos[3:7]
-        pqr = self.data.qvel[3:6]
-        qj = self.data.qpos[7:12]
-        vx = np.array([self.data.sensor('pitot').data[0]])
+        mat_w2b = self.data.body("torso").xmat.reshape(3, 3).T
 
-        current_obs = np.concatenate([quat, pqr, qj, vx, self.last_policy_action])
-        self.history.append(current_obs)
+        quat = self.data.qpos[3:7].copy()
+        pqr = self.data.qvel[3:6].copy()
+        qj = self.data.qpos[7:12].copy()
+        vx_ar = float(self.data.sensor("pitot").data[0]) - float((mat_w2b @ self.model.opt.wind)[0])
+
+        if self.sensor_noise:
+            quat, pqr, qj, vx_ar = self._aplicar_ruido_sensores(quat, pqr, qj, vx_ar)
 
         future_traj_local = self._gerar_trajetoria_virtual_local(
-            atualizar_integrador=atualizar_integrador
+            quat, pqr, vx_ar, atualizar_integrador=atualizar_integrador
         )
 
+        if self.normalizar_obs:
+            quat_o, pqr_o, qj_o, vx_o = self._normalizar_frame_sensores(quat, pqr, qj, vx_ar)
+            future_traj_local = [p / self.cfg_norm.escala_pos_futura for p in future_traj_local]
+        else:
+            quat_o, pqr_o, qj_o, vx_o = quat, pqr, qj, vx_ar
+
+        current_obs = np.concatenate([quat_o, pqr_o, qj_o, np.array([vx_o]), self.last_policy_action])
+        self.history.append(current_obs)
+
         return np.concatenate([
-            np.array(self.history).flatten(),
-            np.array(future_traj_local).flatten(),
+            np.array(self.history, dtype=np.float32).flatten(),
+            np.array(future_traj_local, dtype=np.float32).flatten(),
         ]).astype(np.float32)
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
+
+        # self.bias_att_rad = np.zeros(3, dtype=np.float64)
+        # self.bias_pqr = np.zeros(3, dtype=np.float64)
+        # self.bias_qj = np.zeros(5, dtype=np.float64)
+        # self.bias_pitot = 0.0
 
         R_b2w = self._quat_para_matriz(self.data.qpos[3:7])
         self.heading_virtual = np.arctan2(R_b2w[1, 0], R_b2w[0, 0])
@@ -453,7 +442,7 @@ class OrnitoEnvSeguidorVirtual(OrnitoEnv):
             if self.render_mode and self.viewer is not None and self.viewer.is_running():
                 self.viewer.cam.lookat = self.data.body('torso').xpos
                 self.viewer.sync()
-                time.sleep(self.dt_sim/3.0)
+                time.sleep(self.dt_sim/1.0)
 
         obs = self._get_obs(atualizar_integrador=True)
         self._atualizar_esferas_visuais()

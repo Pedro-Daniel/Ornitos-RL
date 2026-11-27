@@ -13,10 +13,13 @@ from gymnasium import spaces
 # ==============================================================================
 XML_PATH = "Modelos XML/Current_Model.xml"
 
-PARAM_RANDOMIZATION = True  # Estágio 2: Física, aerodinâmica, vento e lançamento
+PARAM_RANDOMIZATION = False  # Estágio 2: Física, aerodinâmica, vento e lançamento
 SENSOR_NOISE = False         # Estágio 3: Bias por episódio + ruído gaussiano nos 13 sensores
-NORMALIZAR_OBS = True        # Normalização por constantes fixas (portável para C/ESP32)
+NORMALIZAR_OBS = True        # SEMPRE TRUE - Normalização por constantes fixas (portável para C/ESP32)
 
+VISUALIZAR_VENTO = True      # Exibe seta 2m acima da aeronave (1.0 m/s = 1.0 m)
+
+MAX_STEPS = 5000
 
 # ==============================================================================
 # CONFIGURAÇÕES SEM NÚMEROS MÁGICOS (DATACLASSES)
@@ -32,14 +35,17 @@ class ConfigRandomizacao:
     faixa_massa_adicionada: tuple = (0.9, 1.1) # Multiplicador em m_A e I_A (geom_fluid[:, 6:12])
 
     # Vento constante por episódio no referencial global (m/s)
-    vento_xy_max: float = 2.0
-    vento_z_max: float = 1.5
+    # vento_xy_max: float = 2.0
+    # vento_z_max: float = 1.5
+
+    vento_xy_max: float = 1.0
+    vento_z_max: float = 1.0
 
     # Condições iniciais de lançamento
     raio_pos_inicial_m: float = 0.25
     faixa_vel_inicial_mult: tuple = (1.0 / 3.0, 5.0 / 3.0)
-    roll_inicial_max_deg: float = 10.0
-    pitch_inicial_max_deg: float = 10.0
+    roll_inicial_max_deg: float = 4.0
+    pitch_inicial_max_deg: float = 4.0
 
     # Corpos principais que recebem perturbação de CoM (4 elipsoides de Cai et al.)
     corpos_com_principais: tuple = ("torso", "asa_esq", "asa_dir", "cauda")
@@ -81,12 +87,13 @@ class ConfigNormalizacao:
 class OrnitoEnv(gym.Env):
     def __init__(
         self,
-        num_steps=5e3,
+        num_steps=MAX_STEPS,
         modo_comando="aleatorio",
         param_randomization=PARAM_RANDOMIZATION,
         sensor_noise=SENSOR_NOISE,
         normalizar_obs=NORMALIZAR_OBS,
         xml_path=XML_PATH,
+        visualizar_vento=VISUALIZAR_VENTO,
         cfg_rand: ConfigRandomizacao = None,
         cfg_ruido: ConfigRuidoSensores = None,
         cfg_norm: ConfigNormalizacao = None,
@@ -98,11 +105,13 @@ class OrnitoEnv(gym.Env):
         self.num_steps = num_steps
         # "aleatorio" para o treinamento da IA | "protocolar" para testes visuais padronizados
         self.modo_comando = modo_comando
+        self.modo_comando = "protocolar"
 
         # Chaves de configuração de estágio
         self.param_randomization = bool(param_randomization)
         self.sensor_noise = bool(sensor_noise)
         self.normalizar_obs = bool(normalizar_obs)
+        self.visualizar_vento = bool(visualizar_vento)
 
         self.cfg_rand = cfg_rand if cfg_rand is not None else ConfigRandomizacao()
         self.cfg_ruido = cfg_ruido if cfg_ruido is not None else ConfigRuidoSensores()
@@ -147,18 +156,18 @@ class OrnitoEnv(gym.Env):
         self.viewer = None
 
         self.vel_target = 3.8
-        self.vel_inicial = self.vel_target
+        self.vel_inicial = self.vel_target/1.0
         self.z_inicial_nominal = 50.0
         self.lim_area = 3.0
 
         # Parâmetros para currículo interno
         self.enable_curriculo = False
         self.global_step = 0
-        self.passo_final_rampa = max(1.0, self.num_steps - 5e3)
+        self.passo_final_rampa = max(1.0, self.num_steps - MAX_STEPS)
 
-        self.pitch_max_atual = np.deg2rad(45.0)
-        self.pitch_min_atual = np.deg2rad(-60.0)
-        self.yaw_rate_max_atual = np.deg2rad(30.0)
+        self.pitch_max_atual = np.deg2rad(4.0)
+        self.pitch_min_atual = np.deg2rad(-4.0)
+        self.yaw_rate_max_atual = np.deg2rad(4.0)
 
         # Variáveis de Navegação 3D
         self.ultimo_tempo_comando = 0.0
@@ -350,8 +359,50 @@ class OrnitoEnv(gym.Env):
 
     ################ MÉTODOS DO AMBIENTE ################
 
+    def _atualizar_seta_vento(self):
+        """Desenha uma seta 1m acima da aeronave na direção e magnitude do vento (1m/s = 1m)."""
+        if not self.render_mode or self.viewer is None or not self.viewer.is_running():
+            return
+
+        vento = self.model.opt.wind
+        norma_vento = float(np.linalg.norm(vento))
+
+        with self.viewer.lock():
+            scn = self.viewer.user_scn
+            if scn.maxgeom < 1:
+                return
+
+            if not self.visualizar_vento or norma_vento <= 1e-4:
+                mujoco.mjv_initGeom(
+                    scn.geoms[0],
+                    mujoco.mjtGeom.mjGEOM_NONE,
+                    np.zeros(3), np.zeros(3), np.zeros(9),
+                    np.zeros(4, dtype=np.float32),
+                )
+                return
+
+            p_inicio = self.data.qpos[:3] + np.array([0.0, 0.0, 1.0], dtype=np.float64)
+            p_fim = p_inicio + vento
+
+            rgba_vento = np.array([1.0, 0.0, 0.0, 1.0], dtype=np.float32)
+            mujoco.mjv_initGeom(
+                scn.geoms[0],
+                mujoco.mjtGeom.mjGEOM_ARROW,
+                np.zeros(3), np.zeros(3), np.zeros(9),
+                rgba_vento,
+            )
+            mujoco.mjv_connector(
+                scn.geoms[0],
+                mujoco.mjtGeom.mjGEOM_ARROW,
+                0.05,
+                p_inicio,
+                p_fim,
+            )
+            if scn.ngeom < 1:
+                scn.ngeom = 1
+
     def _adicionar_capsula_rastro(self):
-        """Adiciona APENAS 1 cápsula nova a cada 20ms usando buffer circular."""
+        """Adiciona 1 cápsula nova a cada 20ms a partir do slot 1 (preserva a seta do vento)."""
         if self.viewer is None or not self.viewer.is_running():
             return
 
@@ -363,8 +414,11 @@ class OrnitoEnv(gym.Env):
 
         with self.viewer.lock():
             scn = self.viewer.user_scn
-            limite_geoms = min(self.max_rastro, scn.maxgeom)
-            slot = self.rastro_idx % limite_geoms
+            offset_slots = 1
+            limite_geoms = min(self.max_rastro, scn.maxgeom - offset_slots)
+            if limite_geoms <= 0:
+                return
+            slot = offset_slots + (self.rastro_idx % limite_geoms)
 
             rgba_verde = np.array([0.1, 0.55, 0.2, 0.75], dtype=np.float32)
             mujoco.mjv_initGeom(
@@ -382,8 +436,7 @@ class OrnitoEnv(gym.Env):
             )
 
             self.rastro_idx += 1
-            if scn.ngeom < limite_geoms:
-                scn.ngeom = self.rastro_idx
+            scn.ngeom = min(offset_slots + self.rastro_idx, offset_slots + limite_geoms)
 
         self.ultima_pos_rastro = pos_atual
 
@@ -425,6 +478,9 @@ class OrnitoEnv(gym.Env):
         if mode:
             self.viewer = mujoco.viewer.launch_passive(self.model, self.data)
             self.viewer.opt.frame = mujoco.mjtFrame.mjFRAME_SITE
+            self.viewer.cam.azimuth = np.rad2deg(self.heading_angle)
+            self.viewer.cam.distance = 8.0
+            self.viewer.cam.elevation = -20.0
         elif not mode:
             self.viewer = None
 
@@ -436,11 +492,10 @@ class OrnitoEnv(gym.Env):
 
         if flag == "protocolar":
             cronograma = [
-                (6.0,  15.0,   0.0),
-                (12.0,  0.0,  20.0),
-                (18.0, -15.0, -20.0),
-                (24.0,  0.0,   0.0),
-                (30.0, 25.0,  15.0),
+                (6.0, 5.0, 0.0),
+                (12.0, 0.0, 5.0),
+                (18.0, 0.0, 0.0),
+                (24.0, 2.0, 10.0)
             ]
 
             novo_pitch_deg = 0.0
@@ -456,7 +511,7 @@ class OrnitoEnv(gym.Env):
 
         elif flag == "aleatorio":
             rng = self.np_random
-            limite_delta_pitch = np.deg2rad(15.0)
+            limite_delta_pitch = np.deg2rad(8.0)
             gamma_candidato = rng.uniform(self.pitch_min_atual, self.pitch_max_atual)
             self.target_gamma = np.clip(
                 gamma_candidato,
@@ -467,7 +522,7 @@ class OrnitoEnv(gym.Env):
             if rng.random() < 0.30:
                 self.target_yaw_rate = 0.0
             else:
-                limite_delta_yaw = np.deg2rad(15.0)
+                limite_delta_yaw = np.deg2rad(8.0)
                 yaw_rate_cand = rng.uniform(-self.yaw_rate_max_atual, self.yaw_rate_max_atual)
                 self.target_yaw_rate = np.clip(
                     yaw_rate_cand,
@@ -498,7 +553,8 @@ class OrnitoEnv(gym.Env):
     def _compute_reward(self, action):
         # 1. Rastreamento de Posição 3D (Gaussiana)
         dist = np.linalg.norm(self.data.qpos[:3] - self.target_buffer[0])
-        r_pos = np.exp(-0.2 * (dist ** 2))
+        # r_pos = np.exp(-0.2 * (dist ** 2))
+        r_pos = np.exp(-1.0 * (dist ** 2))
 
         # 2. Estabilidade Angular 3D sincronizada com a tangente local da trajetória
         vetor_tangente = self.target_buffer[5] - self.target_buffer[0]
@@ -580,8 +636,8 @@ class OrnitoEnv(gym.Env):
         self.my_policy_action = np.copy(angular_action)
         self.ep_step += 1
 
-        # if (self.data.time - self.ultimo_tempo_comando) >= 6.0:
-        #     self._sortear_novo_comando(self.modo_comando)
+        if (self.data.time - self.ultimo_tempo_comando) >= 3.0:
+            self._sortear_novo_comando(self.modo_comando)
 
         # Avança o corredor 3D
         self.target_buffer.popleft()
@@ -620,9 +676,10 @@ class OrnitoEnv(gym.Env):
 
             #Configura a visualização
             if self.render_mode and self.viewer is not None and self.viewer.is_running():
+                self._atualizar_seta_vento()
                 self.viewer.cam.lookat = self.data.body("torso").xpos
                 self.viewer.sync()
-                vel_video = 1.0
+                vel_video = 0.5
                 time.sleep(self.dt_sim / vel_video)
 
         obs = self._get_obs()
@@ -636,10 +693,11 @@ class OrnitoEnv(gym.Env):
         dist = np.linalg.norm(self.data.qpos[:3] - self.target_buffer[0])
 
         terminated = bool(dist > self.lim_area or morte_orientacao)
+        # terminated = False
         if terminated:
             reward -= 30.0
 
-        truncated = bool(self.ep_step >= 5000)
+        truncated = bool(self.ep_step >= MAX_STEPS)
         if truncated:
             print("Episódio concluído com sucesso!")
             reward += 50.0
@@ -706,7 +764,7 @@ class OrnitoEnv(gym.Env):
             pitch_init = np.deg2rad(rng.uniform(-cfg.pitch_inicial_max_deg, cfg.pitch_inicial_max_deg/5.0))
         else:
             pos_inicial = pos_nominal.copy()
-            self.vel_inicial = self.vel_target
+            self.vel_inicial = self.vel_target/1.0
             roll_init = 0.0
             pitch_init = 0.0
 
@@ -756,6 +814,7 @@ class OrnitoEnv(gym.Env):
         if self.render_mode and self.viewer is not None:
             with self.viewer.lock():
                 self.viewer.user_scn.ngeom = 0
+            self._atualizar_seta_vento()
 
         return self._get_obs(), {}
 

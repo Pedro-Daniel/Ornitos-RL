@@ -9,7 +9,7 @@ from stable_baselines3.common.monitor import Monitor
 
 from ambienteOrnitos2 import OrnitoEnv
 
-MAX_STEPS = 5000
+MAX_STEPS = 1500
 
 class ContadorSucessosCallback(BaseCallback):
     def __init__(self, max_steps=MAX_STEPS, verbose=0):
@@ -78,34 +78,34 @@ if __name__ == "__main__":
 
     NUM_STEPS = 8e6 # Total de steps para o treinamento
 
-    LEARN_RATE = 1e-4
+    LEARN_RATE = 3e-5
 
 # --- ANOTAÇÕES DO EXPERIMENTO ---
     NOTAS_EXPERIMENTO = """
-    Objetivo: Voo reto multidirecional usando servos calibrados com normalização e randomização de domínio.
+    Objetivo: Voo reto com randomização de domínio para servos CORELESS.
     Mudanças:
-    - Flag de randomização de domínio como True.
     - Heading angle aleatório.
-    - Treinamento continuado do modelo PPO_Voo_Reto_Normalized_7499700_steps.
-    - Voo reto multidirecional apenas.
+    - Treinamento continuado de PPO_Voo_Reto_Coreless_Quinada_2899884_steps.
+    - Voo reto multidirecional.
     - Arquitetura de 540 entradas.
-    - Velocidade inicial igual a velocidade do alvo.
     - Servos do XML ajustados conforme Matlab.
-    - Ação passada agora representa uma normalização real do range máximo.
     - Inputs da rede neural agora estão todos normalizados entre [-1.0 : 1.0]
     - Removido cálculo de max_deltas. Agora a velocidade máxima é determinada pelo modelo do atuador.
-    - Retorno do filtro passa baixas de 7Hz. 
+    - Permanece com o filtro passa baixas de 7Hz.
+    - Peso da sigmoide da posição alterado para 1.0.
+    - Quantidade de steps totais por episódio alterada para 1500 (conforme Cai et al).
+    - Learning rate abaixada para 3e-5.
     """
 
     # --- CHAVES DE CONTROLE DE TREINAMENTO ---
     CONTINUAR_TREINO = True  # True = Continua o treino de onde parou (na mesma pasta ou em outra), False = Inicia do zero 
     MESMA_PASTA = False  # False = Transfusão de consciência (zera os steps, nova pasta, mantém o cérebro)
 
-    NOME_BASE = "PPO_Voo_Reto_Normalized_Randomized" # Nome para a pasta nova, usada se CONTINUAR_TREINO = False.
-    NOME_RUN_ANTIGA = "PPO_Voo_Reto_Normalized" # Nome da pasta do modelo que eu quero continuar treinando (MESMA_PASTA = True) ou fazer a transfusão de consciência (MESMA_PASTA = False).
+    NOME_BASE = "PPO_Voo_Reto_Coreless_Random" # Nome para a pasta nova, usada se CONTINUAR_TREINO = False.
+    NOME_RUN_ANTIGA = "PPO_Voo_Reto_Coreless_Quinada" # Nome da pasta do modelo que eu quero continuar treinando (MESMA_PASTA = True) ou fazer a transfusão de consciência (MESMA_PASTA = False).
 
     # Usada apenas quando eu quiser fazer transfusão de consciência.
-    path_do_ultimo_checkpoint = f"{models_dir}/PPO_Voo_Reto_Normalized/PPO_Voo_Reto_Normalized_7499700_steps.zip"
+    path_do_ultimo_checkpoint = f"{models_dir}/PPO_Voo_Reto_Coreless_Quinada/PPO_Voo_Reto_Coreless_Quinada_2899884_steps.zip"
 
     NUM_ENVS = 6
 

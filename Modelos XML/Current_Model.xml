@@ -1,9 +1,9 @@
-<mujoco model="Ornithopter_UnB_Final">
+<mujoco model="Ornithopter">
     <compiler angle="degree" coordinate="local" inertiafromgeom="true"/>
     
     <statistic center="0 0 50" extent="2"/>
     
-    <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81" density="1.225" viscosity="0.000018">
+    <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81" density="1.225" viscosity="0.000018" wind="1.0 0 0">
         <flag energy="enable"/>
     </option>
 
@@ -28,13 +28,12 @@
         <texture name="grid" type="2d" builtin="checker" rgb1=".1 .2 .3"
         rgb2=".2 .3 .4" width="300" height="300"/>
         <material name="grid" texture="grid" texrepeat="64 64" reflectance=".2"/>
-
     </asset>
 
     <worldbody>
         <light diffuse=".5 .5 .5" pos="0 0 100" dir="0 0 -1"/>
 
-        <!-- <geom name="floor" type="plane" material="grid" size="400 400 0.1"/> -->
+         <!-- <geom name="floor" type="plane" material="grid" size="400 400 0.1"/> -->
 
         <body name="target" mocap="true" pos="0 0 50">
             <geom type="sphere" size="0.1" rgba="1 0 0 0.5" contype="0" conaffinity="0"/>
@@ -60,7 +59,7 @@
             <geom type="sphere" size="0.1" rgba="1 0.5 0 0.5" contype="0" conaffinity="0"/>
         </body>
 
-        <!-- <body name="death_radius" mocap="true" pos="0 0 50">
+         <!-- <body name="death_radius" mocap="true" pos="0 0 50">
             <geom type="sphere" size="3.0" rgba="1 0 0 0.1" contype="0" conaffinity="0"/>
         </body> -->
 
@@ -76,18 +75,18 @@
             <!-- Tubo de Pitot no bico da fuselagem (sem massa, sem colisão e sem arrasto) -->
             <site name="pitot_site" pos="0.28645 0 0" size="0.008" rgba="0.3 0.3 0.3 0"/>
 
-            <!-- Origem no centro do XML -->
+            <!-- Origem de referência do CG no XML -->
             <site name="cg_origin_site" pos="0.027 0 0" size="0.004" rgba="1 1 1 0.5"/>
 
-            <!-- Fuselagem Principal (GeoGebra): 255g total, motores inclusos aqui -->
+            <!-- Fuselagem Principal -->
             <geom name="fuselagem" type="ellipsoid" pos="0.12995 0 0" size="0.1565 0.035 0.028" mass="0.09" material="carbon_fiber" contype="1" conaffinity="1"/>
 
-            <!-- Massas dos Motores (9g cada) posicionadas internamente para ajuste de CG -->
-            <geom name="m_tail_mass" type="sphere" pos="-0.015 0 0" size="0.005" mass="0.0136" material="motor_internal"/>
-            <geom name="m_flap_l_mass" type="sphere" pos="0 0.01 0" size="0.008" mass="0.069" material="motor_internal_2"/>
-            <geom name="m_flap_r_mass" type="sphere" pos="0 -0.01 0" size="0.008" mass="0.069" material="motor_internal_2"/>
-            <geom name="m_pitch_l_mass" type="sphere" pos="0.015 0.01 0" size="0.005" mass="0.0136" material="motor_internal"/>
-            <geom name="m_pitch_r_mass" type="sphere" pos="0.015 -0.01 0" size="0.005" mass="0.0136" material="motor_internal"/>
+            <!-- Massas dos Servos Coreless: SDS6302 (63g) nas asas e SDS1601 (16g) nos demais -->
+            <geom name="m_tail_mass" type="sphere" pos="-0.015 0 0" size="0.005" mass="0.016" material="motor_internal"/>
+            <geom name="m_flap_l_mass" type="sphere" pos="0 0.01 0" size="0.008" mass="0.063" material="motor_internal_2"/>
+            <geom name="m_flap_r_mass" type="sphere" pos="0 -0.01 0" size="0.008" mass="0.063" material="motor_internal_2"/>
+            <geom name="m_pitch_l_mass" type="sphere" pos="0.015 0.01 0" size="0.005" mass="0.016" material="motor_internal"/>
+            <geom name="m_pitch_r_mass" type="sphere" pos="0.015 -0.01 0" size="0.005" mass="0.016" material="motor_internal"/>
 
             <!-- Em "size" o valor passado é a distância do centro do objeto até a borda (metade do lado) -->
             <!-- <geom name="m_tail_mass" type="box" pos="-0.015 0 0" size="0.0114 0.0061 0.01425" mass="0.0136" material="motor_internal"/>
@@ -101,12 +100,11 @@
 
             <!-- ASA ESQUERDA -->
             <body name="asa_esq_flap" pos="0 0.01951 0">
-                <joint name="q1_flap_esq" type="hinge" axis="1 0 0" range="-50 50" damping="0.1923"/>
-                <!-- Cilindro de placeholder para satisfazer mjMINVAL -->
+                <joint name="q1_flap_esq" type="hinge" axis="1 0 0" range="-50 50" damping="0.3091"/>
                 <geom type="cylinder" size="0.005 0.005" mass="0.006" material="joint_visual"/>
                 
                 <body name="asa_esq_pitch" pos="0 0.00249 0">
-                    <joint name="q2_pitch_esq" type="hinge" axis="0 1 0" range="-35 35" damping="0.0219"/>
+                    <joint name="q2_pitch_esq" type="hinge" axis="0 1 0" range="-35 35" damping="0.0525"/>
                     <geom type="cylinder" size="0.005 0.005" mass="0.003" material="joint_visual" euler="90 0 0"/>
                     
                     <body name="asa_esq">
@@ -117,11 +115,11 @@
 
             <!-- ASA DIREITA -->
             <body name="asa_dir_flap" pos="0 -0.01951 0">
-                <joint name="q3_flap_dir" type="hinge" axis="1 0 0" range="-50 50" damping="0.1923"/>
+                <joint name="q3_flap_dir" type="hinge" axis="1 0 0" range="-50 50" damping="0.3091"/>
                 <geom type="cylinder" size="0.005 0.005" mass="0.006" material="joint_visual"/>
                 
                 <body name="asa_dir_pitch" pos="0 -0.00249 0">
-                    <joint name="q4_pitch_dir" type="hinge" axis="0 1 0" range="-35 35" damping="0.0219"/>
+                    <joint name="q4_pitch_dir" type="hinge" axis="0 1 0" range="-35 35" damping="0.0525"/>
                     <geom type="cylinder" size="0.005 0.005" mass="0.003" material="joint_visual" euler="90 0 0"/>
                     
                     <body name="asa_dir">
@@ -132,8 +130,7 @@
 
             <!-- CAUDA -->
             <body name="cauda_pitch" pos="-0.37657 0 0">
-                <!-- (antiga armature="0.000131") -->
-                <joint name="q5_pitch_tail" type="hinge" axis="0 1 0" range="-40 40" damping="0.021924"/>
+                <joint name="q5_pitch_tail" type="hinge" axis="0 1 0" range="-40 40" damping="0.0525"/>
                 <geom type="cylinder" size="0.005 0.005" mass="0.03" material="joint_visual" euler="90 0 0"/>
                 
                 <body name="cauda">
@@ -144,12 +141,11 @@
     </worldbody>
 
     <actuator>
-        <position name="motor_q1" joint="q1_flap_esq" kp="17" ctrllimited="true" ctrlrange="-50 50" forcelimited="true" forcerange="-1.472 1.472"/>
-        <position name="motor_q2" joint="q2_pitch_esq" kp="3" ctrllimited="true" ctrlrange="-40 40" forcelimited="true" forcerange="-0.216 0.216"/>
-        <position name="motor_q3" joint="q3_flap_dir" kp="17" ctrllimited="true" ctrlrange="-50 50" forcelimited="true" forcerange="-1.472 1.472"/>
-        <position name="motor_q4" joint="q4_pitch_dir" kp="3" ctrllimited="true" ctrlrange="-40 40" forcelimited="true" forcerange="-0.216 0.216"/>
-        <position name="motor_q5" joint="q5_pitch_tail" kp="3" ctrllimited="true" ctrlrange="-40 40" forcelimited="true" forcerange="-0.216 0.216"/>
-
+        <position name="motor_q1" joint="q1_flap_esq" kp="16.86" ctrllimited="true" ctrlrange="-50 50" forcelimited="true" forcerange="-2.943 2.943"/>
+        <position name="motor_q2" joint="q2_pitch_esq" kp="3.93" ctrllimited="true" ctrlrange="-35 35" forcelimited="true" forcerange="-0.687 0.687"/>
+        <position name="motor_q3" joint="q3_flap_dir" kp="16.86" ctrllimited="true" ctrlrange="-50 50" forcelimited="true" forcerange="-2.943 2.943"/>
+        <position name="motor_q4" joint="q4_pitch_dir" kp="3.93" ctrllimited="true" ctrlrange="-35 35" forcelimited="true" forcerange="-0.687 0.687"/>
+        <position name="motor_q5" joint="q5_pitch_tail" kp="3.93" ctrllimited="true" ctrlrange="-40 40" forcelimited="true" forcerange="-0.687 0.687"/>
     </actuator>
 
     <sensor>

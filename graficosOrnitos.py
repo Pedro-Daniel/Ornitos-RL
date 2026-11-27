@@ -8,12 +8,12 @@ class TelemetriaOrnitos:
         self.env = env.unwrapped
         self.reset_logs()
 
-        # Parâmetros de Datasheet (6.0V) para [q1_flap_L, q2_pitch_L, q3_flap_R, q4_pitch_R, q5_tail]
-        # MG995 nos Flaps (q1, q3) | MG90S nos Pitches e Cauda (q2, q4, q5)
-        self.v_nominal = 6.0
-        self.tau_stall = np.array([1.472, 0.216, 1.472, 0.216, 0.216])                   # N.m
-        self.omega_noload = np.deg2rad(np.array([461.54, 750.0, 461.54, 750.0, 750.0]))   # rad/s
-        self.i_stall = np.array([2.50, 1.20, 2.50, 1.20, 1.20])                          # Amperes (6V)
+        # Parâmetros de Datasheet (7.4V) para [q1_flap_L, q2_pitch_L, q3_flap_R, q4_pitch_R, q5_tail]
+        # SDS6302 nos Flaps (q1, q3) | SDS1601 nos Pitches e Cauda (q2, q4, q5)
+        self.v_nominal = 7.4
+        self.tau_stall = np.array([2.943, 0.687, 2.943, 0.687, 0.687])                   # N.m
+        self.omega_noload = np.deg2rad(np.array([545.45, 750.0, 545.45, 750.0, 750.0]))   # rad/s
+        self.i_stall = np.array([4.80, 1.40, 4.80, 1.40, 1.40])                          # Amperes (6V)
         self.i_idle = np.array([0.01, 0.01, 0.01, 0.01, 0.01])                           # Corrente em repouso (A)
 
     def reset_logs(self):
@@ -48,7 +48,7 @@ class TelemetriaOrnitos:
         omega = np.array(self.qvel_real_rads)     # Velocidade angular real (rad/s)
         b_juntas = self.env.model.dof_damping[6:11]
 
-        # 1. Tensão aplicada pela Ponte H (já limitada em ±6.0V pela saturação do XML)
+        # 1. Tensão aplicada pela Ponte H (já limitada em ±7.4V pela saturação do XML)
         frac_tensao = tau_act / self.tau_stall
         tensao_aplicada = self.v_nominal * frac_tensao
 
@@ -199,8 +199,8 @@ def handle_flight_plots(telemetria: TelemetriaOrnitos, flag="action_4_actual", j
             for idx, cor, lbl in zip(indices, cores, nomes):
                 ax1.plot(t_500, tensao[mask_500, idx], color=cor, lw=2.0, label=lbl)
 
-            ax1.axhline(6.0, color="r", linestyle="--", lw=1.2, alpha=0.7, label="Limite UBEC (+6.0V)")
-            ax1.axhline(-6.0, color="r", linestyle="--", lw=1.2, alpha=0.7, label="Limite UBEC (-6.0V)")
+            ax1.axhline(7.4, color="r", linestyle="--", lw=1.2, alpha=0.7, label="(+7.4V)")
+            ax1.axhline(-7.4, color="r", linestyle="--", lw=1.2, alpha=0.7, label="(-7.4V)")
             ax1.axhline(0.0, color="k", lw=0.5)
             ax1.set_title(f"Tensão Elétrica Exigida nos Terminais do Motor CC (500Hz) — {estado_ui['lado']}",
                           fontsize=11, fontweight="bold")
