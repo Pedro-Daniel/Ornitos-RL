@@ -124,7 +124,7 @@ def test_flapping_flight(v_initial):
 
             if round(data.time * 1000) % 10 == 0:
                 # print(f"T: {data.time:.3f}s | Alt: {data.qpos[2]:.3f}m | Dist: {data.qpos[0]:.3f}m | VelX: {data.qvel[0]:.1f}m/s | Pitch: {pitch:.1f}° | Cntrl Cauda: {ctrl_cauda:.3f}")
-                print(f"T: {data.time:.3f}s | Alt: {data.qpos[2]:.3f}m | Dist: {data.qpos[0]:.3f}m | Pitch: {pitch:.1f}° | Pitch_Efetivo: {pitch_efetivo:.3f}° | Cntrl Cauda: {np.rad2deg(ctrl_cauda):.3f}")
+                print(f"T: {data.time:.3f}s | Alt: {data.qpos[2]:.3f}m | Dist: {data.qpos[0]:.3f}m | VelX: {data.qvel[0]:.1f}m/s | VelZ: {data.qvel[2]:.1f}m/s | Pitch_Efetivo: {pitch_efetivo:.3f}°")
                 # print(f"T: {data.time:.3f}s | Alt: {data.qpos[2]:.2f}m | Torque: {torque_asa:.3f}Nm | Vel_junta: {vel_asa:.3f}rad/s | Torque_max: {max_torque:.3f}Nm | Vel_max: {max_vel:.3f}rad/s | Cntrl Cauda: {ctrl_cauda:.3f}")
            
             viewer.cam.lookat = data.body('torso').xpos
@@ -134,4 +134,4 @@ def test_flapping_flight(v_initial):
             
             # time.sleep(max(0, model.opt.timestep - (time.time() - step_start)))
 
-test_flapping_flight(5.0)
+test_flapping_flight(3.8)

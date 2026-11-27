@@ -60,4 +60,4 @@ except KeyboardInterrupt:
 finally:
     env.close()
     # Abre o gerenciador de gráficos com a flag escolhida e botões de opção interativos
-    handle_flight_plots(telemetria, flag=FLAG_GRAFICO, janela_s=1.0)
+    # handle_flight_plots(telemetria, flag=FLAG_GRAFICO, janela_s=1.0)
