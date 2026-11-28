@@ -12,7 +12,8 @@ from graficosOrnitos import TelemetriaOrnitos, handle_flight_plots
 # ==============================================================================
 # CONFIGURAÇÕES DO TESTE SEGUIDOR (DEAD RECKONING + BARÔMETRO IDEAL)
 # ==============================================================================
-MODEL_PATH = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Tuned/PPO_Voo_Reto_Tuned_final.zip"
+# MODEL_PATH = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Tuned/PPO_Voo_Reto_Tuned_final.zip"
+MODEL_PATH = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Random_1/PPO_Voo_Reto_Coreless_Random_1_7999680_steps.zip"
 FLAG_GRAFICO = "action_4_actual"  # "action_4_actual" ou "voltage_and_current"
 
 # 1) Janela de passos passados (dt_ia = 0.02s cada) para o integrador de posição:
@@ -39,14 +40,18 @@ CMD_PITCH_DEG = 0.0        # Ângulo desejado da trajetória (graus)
 CMD_YAW_RATE_DEG_S = 0.0   # Taxa de curva desejada (graus/s)
 
 # Sintonização do controlador lateral (elimina a oscilação senoidal)
-KI_LAT = 0.75          # Ganho do integrador lateral (era 1.0 implícito)
-KD_LAT = 0.35          # Amortecimento antecipativo pela velocidade lateral
-DAMPING_SLIP = 4.0     # Amortecimento do estimador vy_body_est (era 2.5)
+# KI_LAT = 0.85          # Ganho do integrador lateral (era 1.0 implícito)
+# KD_LAT = 0.15          # Amortecimento antecipativo pela velocidade lateral
+# DAMPING_SLIP = 6.0     # Amortecimento do estimador vy_body_est (era 2.5)
+# LIMITE_ERRO_LAT = 2.1  # Saturação lateral exclusiva (metros)
+
+KP_YAW = 1.0           # Ganho proporcional de proa (m/rad) — sem integrador, sem windup
+# DAMPING_SLIP = 4.0     # Amortecimento do estimador vy_body_est (era 2.5)
 LIMITE_ERRO_LAT = 2.1  # Saturação lateral exclusiva (metros)
 
 PARAM_RANDOMIZATION = False
 SENSOR_NOISE = True
-NORMALIZAR_OBS = False
+NORMALIZAR_OBS = True
 
 # ==============================================================================
 
@@ -69,11 +74,11 @@ class OrnitoEnvSeguidorVirtual(OrnitoEnv):
         pitch_cmd_deg=0.0,
         yaw_rate_cmd_deg_s=0.0,
     ):
-        super().__init__()
+        super().__init__(
         param_randomization=PARAM_RANDOMIZATION,
         sensor_noise=SENSOR_NOISE,
         normalizar_obs=NORMALIZAR_OBS,
-
+        )
         self.janela_integrador = janela_integrador
         self.janela_infinita = (janela_integrador == -1) or np.isinf(janela_integrador)
         self.usar_barometro = usar_barometro
@@ -130,8 +135,8 @@ class OrnitoEnvSeguidorVirtual(OrnitoEnv):
 
     def _gerar_trajetoria_virtual_local(self, quat, pqr, vx_pitot, atualizar_integrador=True):
         """Gera os 30 pontos futuros no referencial LOCAL da aeronave."""
-        quat = self.data.qpos[3:7]
-        vx_pitot = float(self.data.sensor('pitot').data[0])
+        # quat = self.data.qpos[3:7]
+        # vx_pitot = float(self.data.sensor('pitot').data[0])
 
         R_b2w = self._quat_para_matriz(quat)
         R_w2b = R_b2w.T
@@ -156,16 +161,9 @@ class OrnitoEnvSeguidorVirtual(OrnitoEnv):
             v_z_cmd,
         ], dtype=np.float64)
 
-        # 1. Estimativa de velocidade no corpo (Pitot + escorregamento lateral amortecido)
-        # r_gyro = float(self.data.qvel[5])
-        r_gyro = float(pqr[2])
-        if atualizar_integrador:
-            ay_slip = -9.81 * R_b2w[2, 1] - r_gyro * vx_pitot - DAMPING_SLIP * self.vy_body_est
-            self.vy_body_est += ay_slip * self.dt_ia
-
         vz_body_est = -(R_b2w[2, 0] / max(R_b2w[2, 2], 0.2)) * vx_pitot
         v_bird_world_est = R_b2w @ np.array(
-            [vx_pitot, self.vy_body_est, vz_body_est], dtype=np.float64
+            [vx_pitot, 0.0, vz_body_est], dtype=np.float64
         )
 
         # Decompõe o erro de velocidade em Longitudinal e Lateral em relação à proa psi_ref
@@ -182,19 +180,10 @@ class OrnitoEnvSeguidorVirtual(OrnitoEnv):
                 -self.limite_erro_virtual,
                 self.limite_erro_virtual,
             )
-            self.erro_acumulado_world[1] = np.clip(
-                self.erro_acumulado_world[1] + (KI_LAT * v_erro_lat) * self.dt_ia,
-                -LIMITE_ERRO_LAT,
-                LIMITE_ERRO_LAT,
-            )
 
-        # Soma o termo derivativo/amortecedor na lateral (KD_LAT * v_erro_lat) e converte para World
         erro_lon_total = self.erro_acumulado_world[0]
-        erro_lat_total = np.clip(
-            self.erro_acumulado_world[1] + KD_LAT * v_erro_lat,
-            -LIMITE_ERRO_LAT,
-            LIMITE_ERRO_LAT,
-        )
+        erro_yaw = np.arctan2(np.sin(psi_ref - yaw_atual), np.cos(psi_ref - yaw_atual))
+        erro_lat_total = float(np.clip(KP_YAW * erro_yaw, -LIMITE_ERRO_LAT, LIMITE_ERRO_LAT))
 
         erro_rel_global = np.array([
             c_p * erro_lon_total - s_p * erro_lat_total,
@@ -206,15 +195,18 @@ class OrnitoEnvSeguidorVirtual(OrnitoEnv):
         if self.usar_barometro:
             # Sinal ideal do barômetro (altitude relativa ao instante inicial t = 0)
             z_baro_rel = float(self.data.qpos[2]) - self.z_inicial
-            # self.z_est_rel = z_baro_rel
 
-            # --- TESTE FUTURO: BARÔMETRO REALISTA (DISCRETIZAÇÃO + RUÍDO + FILTRO COMPLEMENTAR) ---
-            passo_baro = 0.02    # Resolução típica MS5611 / BMP388 (~2 cm)
-            sigma_baro = 0.12    # Ruído branco típico (~12 cm)
-            beta_comp  = 0.03    # Peso do barômetro no filtro complementar (a 50 Hz)
-            z_baro_sujo = passo_baro * np.floor(z_baro_rel / passo_baro) + np.random.normal(0.0, sigma_baro)
-            self.z_est_rel = (1.0 - beta_comp) * (self.z_est_rel + v_bird_world_est[2] * self.dt_ia) + beta_comp * z_baro_sujo
-            # ---------------------------------------------------------------------------------------
+            if self.sensor_noise:
+                # --- TESTE FUTURO: BARÔMETRO REALISTA (DISCRETIZAÇÃO + RUÍDO + FILTRO COMPLEMENTAR) ---
+                passo_baro = 0.02    # Resolução típica MS5611 / BMP388 (~2 cm)
+                sigma_baro = 0.12    # Ruído branco típico (~12 cm)
+                beta_comp  = 0.03    # Peso do barômetro no filtro complementar (a 50 Hz)
+                z_baro_sujo = passo_baro * np.floor(z_baro_rel / passo_baro) + np.random.normal(0.0, sigma_baro)
+                self.z_est_rel = (1.0 - beta_comp) * (self.z_est_rel + v_bird_world_est[2] * self.dt_ia) + beta_comp * z_baro_sujo
+                # ---------------------------------------------------------------------------------------                
+
+            else:
+                self.z_est_rel = z_baro_rel
 
             erro_rel_global[2] = self.z_ideal_rel - self.z_est_rel
 
@@ -372,14 +364,29 @@ class OrnitoEnvSeguidorVirtual(OrnitoEnv):
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
 
-        # self.bias_att_rad = np.zeros(3, dtype=np.float64)
-        # self.bias_pqr = np.zeros(3, dtype=np.float64)
-        # self.bias_qj = np.zeros(5, dtype=np.float64)
-        # self.bias_pitot = 0.0
+        # Obtém a leitura inicial da IMU (já com o bias fixo sorteado para o episódio)
+        # quat_init_imu = self.data.qpos[3:7].copy()
+        # if self.sensor_noise:
+        #     quat_init_imu, _, _, _ = self._aplicar_ruido_sensores(
+        #         quat_init_imu, np.zeros(3), np.zeros(5), self.vel_target
+        #     )
 
-        R_b2w = self._quat_para_matriz(self.data.qpos[3:7])
-        self.heading_virtual = np.arctan2(R_b2w[1, 0], R_b2w[0, 0])
-        self.heading_ideal = self.heading_virtual
+        # # R_b2w = self._quat_para_matriz(self.data.qpos[3:7])
+        # R_b2w = self._quat_para_matriz(quat_init_imu)
+        # self.heading_virtual = np.arctan2(R_b2w[1, 0], R_b2w[0, 0])
+        # self.heading_ideal = self.heading_virtual
+        R_real = self._quat_para_matriz(self.data.qpos[3:7])
+        self.heading_ideal = np.arctan2(R_real[1, 0], R_real[0, 0])
+
+        if self.sensor_noise:
+            delta_q_bias = self._euler_zyx_para_quat(*self.bias_att_rad)
+            quat_init_imu = np.zeros(4, dtype=np.float64)
+            mujoco.mju_mulQuat(quat_init_imu, self.data.qpos[3:7].copy(), delta_q_bias)
+            R_imu = self._quat_para_matriz(quat_init_imu)
+            self.heading_virtual = np.arctan2(R_imu[1, 0], R_imu[0, 0])
+        else:
+            self.heading_virtual = self.heading_ideal
+
         self.pos_ideal_global = self.data.qpos[:3].copy()
 
         # Zera o barômetro e o integrador no início do voo

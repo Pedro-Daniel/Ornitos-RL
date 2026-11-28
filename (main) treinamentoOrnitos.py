@@ -85,14 +85,14 @@ if __name__ == "__main__":
     Objetivo: Voo reto com randomização de domínio para servos CORELESS.
     Mudanças:
     - Heading angle aleatório.
-    - Treinamento continuado de PPO_Voo_Reto_Coreless_Quinada_2899884_steps.
+    - Utilização de ruídos nos sensores.
+    - Treinamento continuado de PPO_Voo_Reto_Coreless_Arfagem_5999760_steps.
     - Voo reto multidirecional.
     - Arquitetura de 540 entradas.
     - Servos do XML ajustados conforme Matlab.
     - Inputs da rede neural agora estão todos normalizados entre [-1.0 : 1.0]
     - Removido cálculo de max_deltas. Agora a velocidade máxima é determinada pelo modelo do atuador.
-    - Permanece com o filtro passa baixas de 7Hz.
-    - Peso da sigmoide da posição alterado para 1.0.
+    - Retirado o filtro passa baixas de 7Hz.
     - Quantidade de steps totais por episódio alterada para 1500 (conforme Cai et al).
     - Learning rate abaixada para 3e-5.
     """
@@ -102,10 +102,10 @@ if __name__ == "__main__":
     MESMA_PASTA = False  # False = Transfusão de consciência (zera os steps, nova pasta, mantém o cérebro)
 
     NOME_BASE = "PPO_Voo_Reto_Coreless_Random" # Nome para a pasta nova, usada se CONTINUAR_TREINO = False.
-    NOME_RUN_ANTIGA = "PPO_Voo_Reto_Coreless_Quinada" # Nome da pasta do modelo que eu quero continuar treinando (MESMA_PASTA = True) ou fazer a transfusão de consciência (MESMA_PASTA = False).
+    NOME_RUN_ANTIGA = "PPO_Voo_Reto_Coreless_Arfagem" # Nome da pasta do modelo que eu quero continuar treinando (MESMA_PASTA = True) ou fazer a transfusão de consciência (MESMA_PASTA = False).
 
     # Usada apenas quando eu quiser fazer transfusão de consciência.
-    path_do_ultimo_checkpoint = f"{models_dir}/PPO_Voo_Reto_Coreless_Quinada/PPO_Voo_Reto_Coreless_Quinada_2899884_steps.zip"
+    path_do_ultimo_checkpoint = f"{models_dir}/PPO_Voo_Reto_Coreless_Arfagem/PPO_Voo_Reto_Coreless_Arfagem_5999760_steps.zip"
 
     NUM_ENVS = 6
 

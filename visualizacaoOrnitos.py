@@ -24,6 +24,7 @@ env.unwrapped.telemetria = telemetria # Permite gravação a 500Hz se adicionado
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Normalized/PPO_Voo_Reto_Normalized_7499700_steps.zip"
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless/PPO_Voo_Reto_Coreless_2999880_steps.zip"
 model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Arfagem/PPO_Voo_Reto_Coreless_Arfagem_5999760_steps.zip"
+model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Random_1/PPO_Voo_Reto_Coreless_Random_1_7999680_steps.zip"
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Quinada/PPO_Voo_Reto_Coreless_Quinada_2899884_steps.zip"
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Random/PPO_Voo_Reto_Coreless_Random_7999680_steps.zip"
 
@@ -60,4 +61,4 @@ except KeyboardInterrupt:
 finally:
     env.close()
     # Abre o gerenciador de gráficos com a flag escolhida e botões de opção interativos
-    # handle_flight_plots(telemetria, flag=FLAG_GRAFICO, janela_s=1.0)
+    handle_flight_plots(telemetria, flag=FLAG_GRAFICO, janela_s=1.0)
