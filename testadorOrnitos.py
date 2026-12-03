@@ -15,10 +15,11 @@ from ambienteOrnitos2 import OrnitoEnv, MAX_STEPS
 # CONFIGURAÇÕES DO ENSAIO EM LOTE PARALELO (NOMINAL / MULTIDIRECIONAL / SEM VENTO)
 # ==============================================================================
 # MODEL_PATH = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Random_1/PPO_Voo_Reto_Coreless_Random_1_7999680_steps.zip"
-# MODEL_PATH = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Arfagem/PPO_Voo_Reto_Coreless_Arfagem_5999760_steps.zip"
-MODEL_PATH = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Quinada/PPO_Voo_Reto_Coreless_Quinada_2899884_steps.zip"
+MODEL_PATH = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Arfagem/PPO_Voo_Reto_Coreless_Arfagem_5999760_steps.zip"
+# MODEL_PATH = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Quinada/PPO_Voo_Reto_Coreless_Quinada_2899884_steps.zip"
 NUM_EPISODIOS = 100
-USAR_RUIDO_SENSORES = False  # False = nominal puro | True = nominal + ruído/bias nos sensores
+USAR_RUIDO_SENSORES = True  # False = nominal puro | True = nominal + ruído/bias nos sensores
+USAR_RANDOMIZACAO = True
 SEED_BASE = 42
 N_ENVS = max(1, (os.cpu_count() or 4) - 2)  # Deixa 2 threads livres para o Windows
 
@@ -54,7 +55,7 @@ def make_env(rank: int):
     def _init():
         env = OrnitoEnv(
             num_steps=MAX_STEPS,
-            param_randomization=False,
+            param_randomization=USAR_RANDOMIZACAO,
             sensor_noise=USAR_RUIDO_SENSORES,
             visualizar_vento=False,
         )
@@ -75,7 +76,7 @@ def avaliar_modelo():
     torch.set_num_threads(1)
 
     vec_env = SubprocVecEnv([make_env(i) for i in range(N_ENVS)])
-    vec_env.seed(SEED_BASE)
+    # vec_env.seed(SEED_BASE)
     model = PPO.load(MODEL_PATH, device="cpu")
 
     # Teto teórico: 0.8 pts/passo (0.5 pos + 0.1 omega + 0.2 att - 0 energia) + bônus de conclusão

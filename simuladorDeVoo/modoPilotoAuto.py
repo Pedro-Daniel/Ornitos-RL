@@ -40,7 +40,7 @@ class ModoPilotoAuto:
       - Projeta as 30 esferas futuras no referencial local da aeronave para inferência da rede PPO.
     """
 
-    nome: str = "PILOTO AUTOMÁTICO (Cruzeiro Reto)"
+    nome: str = "PILOTO AUTOMATICO (Cruzeiro Reto)"
     usa_ia: bool = True
     mostrar_esferas_alvo: bool = True
     mostrar_rastro: bool = True

@@ -4,6 +4,8 @@ import numpy as np
 import mujoco
 import pygame
 
+from collections import deque
+
 from ambienteOrnitos28112026 import OrnitoEnv
 from modoManual import ConfigModoManual, ModoManual
 from modoGuiado import ConfigModoGuiado, ModoGuiado
@@ -54,11 +56,14 @@ class ConfigSimulador:
     param_randomization: bool = False
     sensor_noise: bool = True    # False = sensores ideais | True = bias + ruído realista
     normalizar_obs: bool = True  # SEMPRE True para modelos treinados com observação normalizada
-    visualizar_vento: bool = False
+    visualizar_vento: bool = True
 
     # Cadência da visualização (1.0 = tempo real | 0.5 = câmera lenta 2x)
     escala_tempo: float = 1.0
     altitude_reset_m: float = 0.5
+
+    desligar_asa_upstroke: bool = False     # True = zera aerodinâmica e visibilidade na subida
+    alpha_asa_upstroke: float = 0.08       # 0.0 = totalmente invisível | 0.08 = efeito "fantasma"
 
     # Câmera Livre vs. Câmera FPV (alternada pelo botão L1)
     modo_camera_inicial: str = "livre"
@@ -74,6 +79,9 @@ class ConfigSimulador:
     freq_print_hz: float = 1.0
     abrir_graficos_ao_sair: bool = False
     flag_grafico: str = "action_4_actual"
+
+    janela_pitch_efetivo_s: float = 1.0     # Janela temporal para cancelar o batimento (s)
+    suavizacao_pitch_efetivo: float = 0.25  # Polimento final sobre a janela (0..1)
 
 
 @dataclass
@@ -258,6 +266,10 @@ class AmbienteSimuladorUnificado(OrnitoEnv):
         self._cam_yaw_suave_rad = 0.0
         self._cam_pitch_suave_deg = 0.0
 
+        n_amostras_hud = max(2, int(round(cfg_sim.janela_pitch_efetivo_s / self.dt_ia)) + 1)
+        self._hist_pos_hud = deque(maxlen=n_amostras_hud)
+        self._pitch_efetivo_suave_deg = 0.0
+
         # Amplia o plano de recorte distante (zfar) para o grid do chão aparecer inteiro desde t=0
         self.model.vis.map.zfar = float(cfg_sim.zfar_camera_mult)
 
@@ -277,6 +289,22 @@ class AmbienteSimuladorUnificado(OrnitoEnv):
             gid: float(self.model.geom_rgba[gid, 3]) for gid in self._mocap_geom_ids
         }
 
+        # Identifica apenas as geometrias das asas (exclui cauda e torso)
+        self._wing_geom_ids = []
+        for gid in range(self.model.ngeom):
+            if self.model.geom_fluid[gid, 0] <= 0.0:
+                continue
+            nome_geom = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_GEOM, gid) or ""
+            nome_body = mujoco.mj_id2name(
+                self.model, mujoco.mjtObj.mjOBJ_BODY, self.model.geom_bodyid[gid]
+            ) or ""
+            identificador = f"{nome_geom} {nome_body}".lower()
+            if not any(termo in identificador for termo in ("cauda", "tail", "elev", "prof", "torso")):
+                self._wing_geom_ids.append(gid)
+
+        self._wing_fluid_orig = self.model.geom_fluid[self._wing_geom_ids].copy()
+        self._wing_alpha_orig = self.model.geom_rgba[self._wing_geom_ids, 3].copy()
+
     # ---------------- CONTROLES VISUAIS E DE CÂMERA ----------------
 
     def _inicializar_slots_reservados(self):
@@ -294,6 +322,31 @@ class AmbienteSimuladorUnificado(OrnitoEnv):
                     np.zeros(4, dtype=np.float32),
                 )
             scn.ngeom = limite
+
+    def _atualizar_diodo_aerodinamico_asas(self):
+        """Desativa aerodinâmica e deixa cada asa transparente durante o upstroke."""
+        if not self.cfg_sim.desligar_asa_upstroke:
+            return
+
+        R_b2w = self.data.body("torso").xmat.reshape(3, 3)
+        eixo_cima_world = R_b2w[:, 2]
+        vel_torso = self.data.cvel[self.model.body("torso").id, 3:6]
+        vel_6d = np.zeros(6, dtype=np.float64)
+
+        for idx, gid in enumerate(self._wing_geom_ids):
+            mujoco.mj_objectVelocity(
+                self.model, self.data, mujoco.mjtObj.mjOBJ_GEOM, gid, vel_6d, 0
+            )
+            vel_rel_cima = float(np.dot(vel_6d[3:6] - vel_torso, eixo_cima_world))
+
+            if vel_rel_cima > 0.0:
+                # UPSTROKE: desliga fluido (coluna 0 = 0.0) e deixa asa invisível/fantasma
+                self.model.geom_fluid[gid, 0] = 0.0
+                self.model.geom_rgba[gid, 3] = self.cfg_sim.alpha_asa_upstroke
+            else:
+                # DOWNSTROKE: restaura coeficientes aerodinâmicos e opacidade originais
+                self.model.geom_fluid[gid, :] = self._wing_fluid_orig[idx]
+                self.model.geom_rgba[gid, 3] = self._wing_alpha_orig[idx]
 
     def definir_visibilidade_esferas(self, visivel: bool):
         """Mostra ou oculta as esferas mocap instantaneamente alterando o canal alpha."""
@@ -489,6 +542,60 @@ class AmbienteSimuladorUnificado(OrnitoEnv):
             else:
                 self.viewer.cam.lookat[:] = pos_torso
 
+    def _atualizar_hud_overlay(self, modo_ativo):
+        """Renderiza telemetria 2D no canto superior esquerdo da janela do MuJoCo."""
+        if not self.render_mode or self.viewer is None or not self.viewer.is_running():
+            return
+
+        pos = self.data.qpos[:3].copy()
+        vel = self.data.qvel[:3]
+        v_total = float(np.linalg.norm(vel))
+
+        # Atitude geométrica do nariz (Roll, Pitch, Yaw)
+        mat = self.data.body("torso").xmat.reshape(3, 3)
+        roll_deg = float(np.rad2deg(np.arctan2(mat[2, 1], mat[2, 2])))
+        pitch_deg = float(np.rad2deg(np.arcsin(np.clip(mat[2, 0], -1.0, 1.0))))
+        yaw_deg = float(np.rad2deg(np.arctan2(mat[1, 0], mat[0, 0])))
+
+        # Pitch efetivo (gamma) calculado na janela temporal + suavização leve
+        self._hist_pos_hud.append(pos)
+        if len(self._hist_pos_hud) >= 2:
+            delta_pos = self._hist_pos_hud[-1] - self._hist_pos_hud[0]
+            dist_horiz = float(np.hypot(delta_pos[0], delta_pos[1]))
+            gamma_bruto_deg = float(np.rad2deg(np.arctan2(delta_pos[2], max(dist_horiz, 1e-6))))
+            alpha = float(np.clip(self.cfg_sim.suavizacao_pitch_efetivo, 0.05, 1.0))
+            self._pitch_efetivo_suave_deg += alpha * (gamma_bruto_deg - self._pitch_efetivo_suave_deg)
+
+        col_labels = (
+            "Modo\n"
+            "Pos (X, Y, Z)\n"
+            "Vel (Vx, Vy, Vz)\n"
+            "Atitude (R, P, Y)\n"
+            f"Pitch Efetivo ({self.cfg_sim.janela_pitch_efetivo_s:.1f}s)"
+        )
+        col_valores = (
+            f"{modo_ativo.nome} [{self.modo_camera_atual.upper()}]\n"
+            f"{pos[0]:+6.2f}, {pos[1]:+6.2f}, {pos[2]:6.2f} m\n"
+            f"{vel[0]:+5.2f}, {vel[1]:+5.2f}, {vel[2]:+5.2f} m/s  (|V|={v_total:4.2f})\n"
+            f"{roll_deg:+5.1f}, {pitch_deg:+5.1f}, {yaw_deg:+6.1f} deg\n"
+            f"{self._pitch_efetivo_suave_deg:+5.2f} deg"
+        )
+
+        # Exibe parâmetros da senoide exclusivamente quando o Modo Manual estiver ativo
+        if hasattr(modo_ativo, "freq_hz") and hasattr(modo_ativo, "amp_flap_deg"):
+            col_labels += "\nFreq Senoide\nAmp Senoide"
+            col_valores += f"\n{modo_ativo.freq_hz:4.2f} Hz\n{modo_ativo.amp_flap_deg:4.1f} deg"
+
+        if hasattr(self.viewer, "set_texts"):
+            self.viewer.set_texts([
+                (
+                    mujoco.mjtFont.mjFONT_SHADOW,
+                    mujoco.mjtGridPos.mjGRID_TOPLEFT,
+                    col_labels,
+                    col_valores,
+                )
+            ])
+
     # ---------------- SENSORES, OBSERVAÇÕES E LOOP FÍSICO ----------------
 
     def _get_obs(self):
@@ -574,6 +681,7 @@ class AmbienteSimuladorUnificado(OrnitoEnv):
             else:
                 self.data.qfrc_actuator[6:11] = np.zeros(5)
 
+            self._atualizar_diodo_aerodinamico_asas()
             mujoco.mj_step(self.model, self.data)
 
             if hasattr(self, "telemetria") and self.telemetria is not None:
@@ -598,6 +706,7 @@ class AmbienteSimuladorUnificado(OrnitoEnv):
             self._atualizar_seta_vento()
             modo_ativo.atualizar_visual(self)
             self._atualizar_camera()
+            self._atualizar_hud_overlay(modo_ativo)
             self.viewer.sync()
 
         bateu_no_chao = float(self.data.qpos[2]) < self.cfg_sim.altitude_reset_m
@@ -612,6 +721,8 @@ class AmbienteSimuladorUnificado(OrnitoEnv):
         obs, info = super().reset(seed=seed)
         self._inicializar_slots_reservados()
         self.configurar_camera_inicial()
+        self._hist_pos_hud.clear()
+        self._pitch_efetivo_suave_deg = 0.0
         return obs, info
 
 
@@ -743,7 +854,8 @@ def executar_simulador(
                 )
                 if cfg_gp.debug_controle:
                     linha += f" | {controle.debug_string()}"
-                print(linha)
+                # guloso
+                # print(linha)
 
             # 7. Mantém cadência em tempo real (50 Hz / escala_tempo)
             restante = dt_alvo - (time.perf_counter() - t_inicio)

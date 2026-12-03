@@ -6,7 +6,7 @@ import gymnasium as gym
 from gymnasium import spaces
 from collections import deque
 
-xml_path = "Modelos XML/Current_Model.xml"
+xml_path = "./Modelos XML/Current_Model.xml"
 
 # AMBIENTE
 class OrnitoEnv(gym.Env):

@@ -2,7 +2,7 @@
 #define SENSORES_VOO_H
 
 // Look-up table gerada automaticamente pelo MuJoCo
-// Duração: ~1.95 segundos (100 amostras)
+// DuraÃ§Ã£o: ~1.95 segundos (100 amostras)
 
 const int NUM_AMOSTRAS = 100;
 const int NUM_SENSORES = 540;
