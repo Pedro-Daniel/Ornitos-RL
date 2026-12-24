@@ -1,0 +1,140 @@
+<mujoco model="Peregrin_Ornithopter">
+    <compiler angle="degree" coordinate="local" inertiafromgeom="true"/>
+    
+    <statistic center="0 0 50" extent="2"/>
+    
+    <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81" density="1.225" viscosity="0.000018" wind="0 0 0">
+        <flag energy="enable"/>
+    </option>
+
+    <default>
+        <geom contype="0" conaffinity="0"/>
+    </default>
+
+    <visual>
+        <headlight ambient="0.4 0.4 0.4" diffuse="0.8 0.8 0.8" specular="0.2 0.2 0.2"/>
+        <scale framelength="1.2" framewidth="0.04"/>
+        <map zfar="100.0"/>
+    </visual>
+
+    <asset>
+        <texture type="skybox" builtin="gradient" rgb1="0.53 0.81 0.92" rgb2="0.25 0.40 0.45" width="512" height="512"/>
+
+        <material name="carbon_fiber" rgba="0.1 0.1 0.1 0.4"/>
+        <material name="wing_mylar" rgba="0 0.5 0.8 0.6"/>
+        <material name="joint_visual" rgba="1 0 0 1"/>
+        <material name="motor_internal" rgba="0.5 0 0 1"/>
+        <material name="motor_internal_2" rgba="0.1 0.5 0.1 1"/>
+
+        <texture name="grid" type="2d" builtin="checker" rgb1=".1 .2 .3"
+        rgb2=".2 .3 .4" width="300" height="300"/>
+        <material name="grid" texture="grid" texrepeat="64 64" reflectance=".2"/>
+    </asset>
+
+    <worldbody>
+        <light diffuse=".5 .5 .5" pos="0 0 100" dir="0 0 -1"/>
+
+        <geom name="floor" type="plane" material="grid" size="400 400 0.1"/>
+
+        <body name="target" mocap="true" pos="0 0 50">
+            <geom type="sphere" size="0.05" rgba="1 0 0 0.5" contype="0" conaffinity="0"/>
+        </body>
+
+        <body name="target_fut_4" mocap="true" pos="0 0 50">
+            <geom type="sphere" size="0.05" rgba="1 0.5 0 0.5" contype="0" conaffinity="0"/>
+        </body>
+
+        <body name="target_fut_3" mocap="true" pos="0 0 50">
+            <geom type="sphere" size="0.05" rgba="1 0.5 0 0.5" contype="0" conaffinity="0"/>
+        </body>
+
+        <body name="target_fut_2" mocap="true" pos="0 0 50">
+            <geom type="sphere" size="0.05" rgba="1 0.5 0 0.5" contype="0" conaffinity="0"/>
+        </body>
+
+        <body name="target_fut_1" mocap="true" pos="0 0 50">
+            <geom type="sphere" size="0.05" rgba="1 0.5 0 0.5" contype="0" conaffinity="0"/>
+        </body>
+
+        <body name="target_fut_0" mocap="true" pos="0 0 50">
+            <geom type="sphere" size="0.05" rgba="1 0.5 0 0.5" contype="0" conaffinity="0"/>
+        </body>
+
+        <!-- CORPO PRINCIPAL (FALCÃO PEREGRINO — ORIGEM NO MEIO DO EIXO DAS ASAS) -->
+        <!-- Translação aplicada em relação ao Peregrin_Model_2.xml: (+0.025, 0, -0.025) m -->
+        <body name="torso" pos="0 0 50">
+            <freejoint name="root"/>
+
+            <!-- Tubo de Pitot no bico exato da fuselagem (eq6: x = -3/200 + sqrt(3)/16, z = -1/40) -->
+            <site name="pitot_site" pos="0.093253 0 -0.025000" size="0.008" rgba="0.3 0.3 0.3 0"/>
+
+            <!-- CG calculado com a massa da cauda na junta (cauda_pitch) e servos das asas na quilha (z = -0.025) -->
+            <site name="cg_origin_site" pos="-0.018964 0 -0.021835" size="0.004" rgba="1 1 1 0.5"/>
+
+            <!-- Fuselagem Principal (eq6 transladada): centro=(-3/200, 0, -1/40), size=(sqrt(3)/16, sqrt(3)/32, sqrt(6)/64) -->
+            <geom name="fuselagem" type="ellipsoid" pos="-0.015000 0 -0.025000" size="0.108253 0.054127 0.038273" mass="0.09" material="carbon_fiber" contype="1" conaffinity="1"/>
+
+            <!-- Servo/músculos da cauda (16g) posicionados exatamente na junta cauda_pitch (fixo ao torso) -->
+            <geom name="m_tail_mass" type="sphere" pos="-0.099622 0 -0.025000" size="0.005" mass="0.016" material="motor_internal"/>
+
+            <!-- Servos/músculos das asas mantidos na região ventral/quilha (z = -0.025), mantendo CG abaixo do eixo das asas -->
+            <geom name="m_flap_l_mass" type="sphere" pos="-0.010474 0.01 -0.025" size="0.008" mass="0.063" material="motor_internal_2"/>
+            <geom name="m_flap_r_mass" type="sphere" pos="-0.010474 -0.01 -0.025" size="0.008" mass="0.063" material="motor_internal_2"/>
+            <geom name="m_pitch_l_mass" type="sphere" pos="0.004526 0.01 -0.025" size="0.005" mass="0.016" material="motor_internal"/>
+            <geom name="m_pitch_r_mass" type="sphere" pos="0.004526 -0.01 -0.025" size="0.005" mass="0.016" material="motor_internal"/>
+
+            <!-- ASA ESQUERDA (eq2 transladada): eixo em x = 0, z = 0; centro global=(0, 0.26, 0), espessura = 0.005 m -->
+            <body name="asa_esq_flap" pos="0 0.020339 0">
+                <joint name="q1_flap_esq" type="hinge" axis="1 0 0" range="-50 50" damping="0.3091"/>
+                <geom type="cylinder" size="0.005 0.005" mass="0.006" material="joint_visual"/>
+                
+                <body name="asa_esq_pitch" pos="0 0.00249 0">
+                    <joint name="q2_pitch_esq" type="hinge" axis="0 1 0" range="-35 35" damping="0.0525"/>
+                    <geom type="cylinder" size="0.005 0.005" mass="0.003" material="joint_visual" euler="90 0 0"/>
+                    
+                    <body name="asa_esq">
+                        <geom name="wing_l" type="ellipsoid" fluidshape="ellipsoid" pos="0 0.237171 0" size="0.079057 0.237171 0.005" mass="0.011" material="wing_mylar" fluidcoef="0.2 0.12 1.5 3.14 1.0"/>
+                    </body>
+                </body>
+            </body>
+
+            <!-- ASA DIREITA (eq4 transladada): eixo em x = 0, z = 0; centro global=(0, -0.26, 0), espessura = 0.005 m -->
+            <body name="asa_dir_flap" pos="0 -0.020339 0">
+                <joint name="q3_flap_dir" type="hinge" axis="1 0 0" range="-50 50" damping="0.3091"/>
+                <geom type="cylinder" size="0.005 0.005" mass="0.006" material="joint_visual"/>
+                
+                <body name="asa_dir_pitch" pos="0 -0.00249 0">
+                    <joint name="q4_pitch_dir" type="hinge" axis="0 1 0" range="-35 35" damping="0.0525"/>
+                    <geom type="cylinder" size="0.005 0.005" mass="0.003" material="joint_visual" euler="90 0 0"/>
+                    
+                    <body name="asa_dir">
+                        <geom name="wing_r" type="ellipsoid" fluidshape="ellipsoid" pos="0 -0.237171 0" size="0.079057 0.237171 0.005" mass="0.011" material="wing_mylar" fluidcoef="0.2 0.12 1.5 3.14 1.0"/>
+                    </body>
+                </body>
+            </body>
+
+            <!-- CAUDA (eq5 transladada): centro global=(-7/40, 0, -1/40), base anterior em x = -7/40 + sqrt(11)/44, espessura = 0.005 m -->
+            <body name="cauda_pitch" pos="-0.099622 0 -0.025000">
+                <joint name="q5_pitch_tail" type="hinge" axis="0 1 0" range="-40 40" damping="0.0525"/>
+                <geom type="cylinder" size="0.005 0.005" mass="0.003" material="joint_visual" euler="90 0 0"/>
+                
+                <body name="cauda">
+                    <geom name="tail_geom" type="ellipsoid" fluidshape="ellipsoid" pos="-0.075378 0 0" size="0.075378 0.106600 0.005" mass="0.009" material="wing_mylar" fluidcoef="0.2 0.12 1.5 3.14 1.0"/>
+                </body>
+            </body>
+        </body>
+    </worldbody>
+
+    <actuator>
+        <position name="motor_q1" joint="q1_flap_esq" kp="16.86" ctrllimited="true" ctrlrange="-50 50" forcelimited="true" forcerange="-2.943 2.943"/>
+        <position name="motor_q2" joint="q2_pitch_esq" kp="3.93" ctrllimited="true" ctrlrange="-35 35" forcelimited="true" forcerange="-0.687 0.687"/>
+        <position name="motor_q3" joint="q3_flap_dir" kp="16.86" ctrllimited="true" ctrlrange="-50 50" forcelimited="true" forcerange="-2.943 2.943"/>
+        <position name="motor_q4" joint="q4_pitch_dir" kp="3.93" ctrllimited="true" ctrlrange="-35 35" forcelimited="true" forcerange="-0.687 0.687"/>
+        <position name="motor_q5" joint="q5_pitch_tail" kp="3.93" ctrllimited="true" ctrlrange="-40 40" forcelimited="true" forcerange="-0.687 0.687"/>
+    </actuator>
+
+    <sensor>
+        <velocimeter name="pitot" site="pitot_site"/>
+    </sensor>
+
+</mujoco>

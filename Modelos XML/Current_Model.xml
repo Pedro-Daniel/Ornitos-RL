@@ -3,7 +3,7 @@
     
     <statistic center="0 0 50" extent="2"/>
     
-    <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81" density="1.225" viscosity="0.000018" wind="0.1 0 0">
+    <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81" density="1.225" viscosity="0.000018" wind="0 0 0">
         <flag energy="enable"/>
     </option>
 
@@ -109,7 +109,7 @@
                     <geom type="cylinder" size="0.005 0.005" mass="0.003" material="joint_visual" euler="90 0 0"/>
                     
                     <body name="asa_esq">
-                        <geom name="wing_l" type="ellipsoid" fluidshape="ellipsoid" pos="0 0.23625 0" size="0.1139 0.2362 0.005" mass="0.011" material="wing_mylar" fluidcoef="0.2 0.12 1.5 3.14 1.0"/>
+                        <geom name="wing_l" type="ellipsoid" fluidshape="ellipsoid" pos="0 0.23625 0" size="0.1139 0.2362 0.005" mass="0.020" material="wing_mylar" fluidcoef="0.2 0.12 1.5 3.14 1.0"/>
                     </body>
                 </body>
             </body>
@@ -124,7 +124,7 @@
                     <geom type="cylinder" size="0.005 0.005" mass="0.003" material="joint_visual" euler="90 0 0"/>
                     
                     <body name="asa_dir">
-                        <geom name="wing_r" type="ellipsoid" fluidshape="ellipsoid" pos="0 -0.23625 0" size="0.1139 0.2362 0.005" mass="0.011" material="wing_mylar" fluidcoef="0.2 0.12 1.5 3.14 1.0"/>
+                        <geom name="wing_r" type="ellipsoid" fluidshape="ellipsoid" pos="0 -0.23625 0" size="0.1139 0.2362 0.005" mass="0.020" material="wing_mylar" fluidcoef="0.2 0.12 1.5 3.14 1.0"/>
                     </body>
                 </body>
             </body>
@@ -132,10 +132,10 @@
             <!-- CAUDA -->
             <body name="cauda_pitch" pos="-0.37657 0 0">
                 <joint name="q5_pitch_tail" type="hinge" axis="0 1 0" range="-40 40" damping="0.0525"/>
-                <geom type="cylinder" size="0.005 0.005" mass="0.03" material="joint_visual" euler="90 0 0"/>
+                <geom type="cylinder" size="0.005 0.005" mass="0.003" material="joint_visual" euler="90 0 0"/>
                 
                 <body name="cauda">
-                    <geom name="tail_geom" type="ellipsoid" fluidshape="ellipsoid" pos="-0.11333 0 0" size="0.1133 0.17 0.005" mass="0.006" material="wing_mylar" fluidcoef="0.2 0.12 1.5 3.14 1.0"/>
+                    <geom name="tail_geom" type="ellipsoid" fluidshape="ellipsoid" pos="-0.11333 0 0" size="0.1133 0.17 0.005" mass="0.009" material="wing_mylar" fluidcoef="0.2 0.12 1.5 3.14 1.0"/>
                 </body>
             </body>
         </body>

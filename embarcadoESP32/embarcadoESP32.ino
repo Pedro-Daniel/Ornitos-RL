@@ -396,7 +396,7 @@ void setup() {
   ESP32PWM::allocateTimer(0);
   ESP32PWM::allocateTimer(1);
 
-  delay(2000)
+  delay(2000);
 
   habilitar_atuadores();
   comandar_neutro();

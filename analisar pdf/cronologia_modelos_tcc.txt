@@ -1,0 +1,1378 @@
+========================================================================================
+LINHA DO TEMPO CRONOLÓGICA DOS EXPERIMENTOS DE TREINAMENTO (TCC1)
+Total de modelos catalogados: 52
+========================================================================================
+
+ÍNDICE CRONOLÓGICO RESUMIDO:
+  01. [2026-05-30 16:56] PPO_Voo_Reto_novo_16_tripe
+  02. [2026-05-31 14:02] PPO_Voo_Reto_novo_17_tripe_consertado
+  03. [2026-06-12 18:16] PPO_Voo_Reto_novo_18_sac
+  04. [2026-07-21 10:59] PPO_Voo_Reto_novo_19_sac
+  05. [2026-07-24 19:57] PPO_Voo_Reto_novo_20
+  06. [2026-08-07 03:17] PPO_Voo_Reto_novo_22
+  07. [2026-08-07 15:59] PPO_Voo_Reto_novo_22c
+  08. [2026-08-11 03:53] PPO_Voo_Reto_novo_23
+  09. [2026-08-11 12:11] PPO_Voo_Reto_novo_23c
+  10. [2026-08-25 23:38] PPO_Voo_Reto_novo_24_teste_aeronave_instavel
+  11. [2026-08-26 02:09] PPO_Voo_Reto_novo_25_teste_marginalmente_estavel
+  12. [2026-08-26 10:30] PPO_Voo_Reto_novo_26_teste_15pc (14_bis)
+  13. [2026-08-26 12:54] PPO_Voo_Reto_novo_27_teste_15pc
+  14. [2026-09-04 18:20] PPO_Voo_Reto_novo_28_multidirect_first_attemp
+  15. [2026-09-04 22:05] PPO_Voo_Reto_novo_29
+  16. [2026-09-05 01:05] PPO_Voo_Reto_novo_29c
+  17. [2026-09-12 03:21] PPO_Voo_Reto_novo_30
+  18. [2026-09-18 18:28] PPO_Voo_Reto_novo_31
+  19. [2026-09-18 22:46] PPO_Sobe_Desce
+  20. [2026-09-19 14:08] PPO_Sobe_Desce_1
+  21. [2026-09-19 15:58] PPO_Voo_Reto_novo_32 (15pc)
+  22. [2026-09-19 18:41] PPO_Voo_Reto_novo_32 (15pc)c
+  23. [2026-09-20 10:41] PPO_Desce_Sobe
+  24. [2026-09-20 15:14] PPO_Desce_Sobe_1
+  25. [2026-09-20 20:12] PPO_Desce_Sobe_1c
+  26. [2026-09-20 21:53] PPO_Sobe_Desce_2
+  27. [2026-09-21 00:55] PPO_Sobe_Desce_3
+  28. [2026-09-21 09:36] PPO_Sobe_Desce_4
+  29. [2026-09-21 12:12] PPO_Sobe_Desce_5
+  30. [2026-09-21 16:13] PPO_Sobe_Desce_6
+  31. [2026-09-21 21:17] PPO_Sobe_Desce_7
+  32. [2026-09-23 15:45] PPO_Sobe_Desce_8
+  33. [2026-09-23 17:01] PPO_Sobe_Desce_9
+  34. [2026-09-23 20:28] PPO_Sobe_Desce_10
+  35. [2026-09-24 14:23] PPO_Sobe_Desce_11
+  36. [2026-09-24 19:35] PPO_Sobe_Desce_12
+  37. [2026-09-24 22:01] PPO_Sobe_Desce_13
+  38. [2026-09-28 11:17] PPO_Voo_Reto_Multidirecional
+  39. [2026-09-28 20:02] PPO_Voo_Reto_Multidirecional_1
+  40. [2026-09-29 08:53] PPO_Sobe_Desce_Quat
+  41. [2026-10-13 08:40] PPO_Voo_Reto_64
+  42. [2026-10-20 04:59] PPO_Voo_Reto_64_1
+  43. [2026-10-21 04:55] PPO_Voo_Reto_64_2
+  44. [2026-11-18 02:50] PPO_Voo_Reto_Tuned
+  45. [2026-11-23 04:35] PPO_Voo_Reto_Normalized
+  46. [2026-11-23 13:23] PPO_Voo_Reto_Normalized_Randomized
+  47. [2026-11-24 04:09] PPO_Voo_Reto_Coreless
+  48. [2026-11-25 02:31] PPO_Voo_Reto_Coreless_Arfagem
+  49. [2026-11-25 04:51] PPO_Voo_Reto_Coreless_Quinada
+  50. [2026-11-25 09:33] PPO_Voo_Reto_Coreless_Random
+  51. [2026-11-27 03:54] PPO_Voo_Reto_Coreless_Random_1
+  52. [2026-12-05 00:44] PPO_Voo_Reto_Coreless_Random_2
+
+========================================================================================
+
+[01/52] 2026-05-30 16:56 — PPO_Voo_Reto_novo_16_tripe
+Referência: PPO_Voo_Reto_novo_16_100000_steps.zip | Total: 61 checkpoints | Alcance máx.: 6.000.000 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo_16.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo_16 ===
+Data/Hora: 30/05/2026 16:52
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar flapeio.
+Mudanças: 
+  - Treinamento sem currículo em rampa.
+  - pos_bonification = 1.0.
+  - lim_area = 15.0
+  - ener = -0.001
+  - vel_init = 3.8
+  - altura de limite de morte do chão: 10cm
+
+  - Física: ck = 3.14 cd_blunt = 0.4. CD_slender travado em 0.01.
+
+Hipótese: O pássaro estava com 'freio de mão' puxado devido à punição de energia.
+
+Resultado: O pássaro planou até um pouco a frente do alvo e bateu no chão usando suas asas como obstáculos, se posicionando de forma triangular de modo a colocar seu centro geométrico acima dos 10cm para não morrer imediatamente. Ele permaneceu parado até o alvo sair da zona de 15 metros do alvo. Burlando o sistema.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[02/52] 2026-05-31 14:02 — PPO_Voo_Reto_novo_17_tripe_consertado
+Referência: PPO_Voo_Reto_novo_17_99996_steps.zip | Total: 65 checkpoints | Alcance máx.: 6.499.740 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo_17.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo_17 ===
+Data/Hora: 31/05/2026 15:25
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar flapeio.
+    Mudanças: 
+    - Após o fracasso do modelo 16, foi necessário aumentar a altura de morte do chão para 1 metro. Apenas isso foi alterado do último modelo.
+    - Primeiro treinamento utilizando 6 pássaros simultâneos, usando subprocVecEnv, para tentar acelerar o processo.
+    - Foi criado o repositório do git e foi criada uma nova branch para o experimento com 6 pássaros simultâneos.
+    - Também foi alterada lógica interna do bater de asas para efetuar de forma limitada efetivamente.
+    - No modelo xml foi estabelicido limites físicos PARA OS MOTORES, com ângulos determinados e ctrllimited = True.
+
+Resultados observados: O pássaro pareceu planar com suas asas em diedro, posicionando sua calda com um ângulo de ataque negativo para levar seu nariz para cima e conseguir planar um pouco mais, ele pareceu ter uma pequena movimentação de pitch para tentar se manter na mesma posição longitudinal do alvo. Sua velocidade também aparentou ultrapassar o alvo em alguns momentos. E se tentarmos diminuir a velocidade inicial para tentar forçá-lo a flapear mais para alcançar o alvo, aumentar a pontuação de posição para 10 com uma região bem menor?
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: True
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[03/52] 2026-06-12 18:16 — PPO_Voo_Reto_novo_18_sac
+Referência: PPO_Voo_Reto_novo_18_99996_steps.zip | Total: 7 checkpoints | Alcance máx.: 699.972 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo_18.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo_18 ===
+Data/Hora: 12/06/2026 18:06
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar flapeio.
+    Mudanças:
+    - Nova branch
+    - Treinamento usando SAC ao invés do PPO
+    - Altura de morte do chão para 1 metro, mesma coisa do PPO_Voo_Reto 17.
+    - Treinamento com 6 pássaros simultâneos.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 4000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:256
+
+========================================================================================
+
+[04/52] 2026-07-21 10:59 — PPO_Voo_Reto_novo_19_sac
+Referência: PPO_Voo_Reto_novo_19_99996_steps.zip | Total: 41 checkpoints | Alcance máx.: 3.999.840 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo_19.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo_19 ===
+Data/Hora: 21/07/2026 10:52
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar flapeio.
+    Mudanças:
+    - Nova branch
+    - Treinamento usando SAC ao invés do PPO
+    - Altura de morte do chão para 1 metro, mesma coisa do PPO_Voo_Reto 17.
+    - Treinamento com 6 pássaros simultâneos.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 4000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:256
+
+========================================================================================
+
+[05/52] 2026-07-24 19:57 — PPO_Voo_Reto_novo_20
+Referência: PPO_Voo_Reto_novo_20_99996_steps.zip | Total: 7 checkpoints | Alcance máx.: 699.972 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo_20.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo_20 ===
+Data/Hora: 24/07/2026 19:55
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar flapeio.
+    Mudanças:
+    - Triplicada a velocidade máxima angular dos motores (600 para 1800 deg/s) para remover um suposto gargalo mecânico no flapeio.
+    - Raio de morte reduzido drasticamente de 12.0 para 3.0 metros. Se planar e ficar para trás, o episódio termina com punição de -30.
+    - Adicionada condição de morte por atitude extrema (Roll ou Pitch > 90 graus).
+    - Adicionada a pedra "mockup" no XML (corpo mocap) que cai apenas pela gravidade para efeito de comparação visual pura.
+    - Retorno ao PPO como método de treinamento.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[06/52] 2026-08-07 03:17 — PPO_Voo_Reto_novo_22
+Referência: PPO_Voo_Reto_novo_22_99996_steps.zip | Total: 61 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo_22.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo_22 ===
+Data/Hora: 07/08/2026 03:13
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar flapeio.
+    Mudanças: 
+    - Aplicado o parâmetro fluidshape = "ellipsoid" na montagem do modelo XML para atribuir corretamente os coeficientes aerodinâmicos.
+    - Foram mantidos os coeficientes aerodinâmicos de Berkeley.
+    - Área de morte reduzida para 3 metros.
+    - Velocidade inicial definida para 1/4 da velocidade do alvo para tentar incentivar o flapeio.
+    - Please work...
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[07/52] 2026-08-07 15:59 — PPO_Voo_Reto_novo_22c
+Referência: PPO_Voo_Reto_novo_24_99996_steps.zip | Total: 40 checkpoints | Alcance máx.: 3.999.840 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo_24.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo_24 ===
+Data/Hora: 07/08/2026 15:57
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: MELHORAR flapeio.
+    Mudanças:
+    - Continuação direta do treino N° 22!
+    - Mesmos parâmetros do treino 22, mas agora apenas 4 milhões de steps totais e learning_rate=1e-5. O do antigo era 3e-4.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 4000000.0
+Continuar Treino: True
+Learning Rate:1e-05
+Batch Size:64
+
+========================================================================================
+
+[08/52] 2026-08-11 03:53 — PPO_Voo_Reto_novo_23
+Referência: PPO_Voo_Reto_novo_23_99996_steps.zip | Total: 61 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo_23.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo_23 ===
+Data/Hora: 11/08/2026 03:50
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: MELHORAR flapeio.
+    Mudanças: 
+    - Devido a movimentação lateral senoidal do modelo N°24 decidi realizar um novo treinamento do zero;
+    - Mantive a velocidade de 3.8;
+    - Retornei o valor da learning rate para 3e-4;
+    - Treino parcial de 6 milhões de steps;
+    - Função de reward ajustada com bonificação de posição de 0.5, igual ao de berkeley;
+    - Função de reward ajustada para ter o valor de penalidade de energia de -0.05, igual ao de berkeley;
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[09/52] 2026-08-11 12:11 — PPO_Voo_Reto_novo_23c
+Referência: PPO_Voo_Reto_novo_25_99996_steps.zip | Total: 40 checkpoints | Alcance máx.: 3.999.840 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo_25.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo_25 ===
+Data/Hora: 11/08/2026 12:09
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: MELHORAR flapeio.
+    Mudanças:
+    - Continuação direta do treino N°23! (Transfusão de consciência do melhor caso)
+    - Mesmos parâmetros do voo N°23! mas agora com 4 milhões de steps e mantendo a learning rate em 1e-5.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 4000000.0
+Continuar Treino: True
+Learning Rate:1e-05
+Batch Size:64
+
+========================================================================================
+
+[10/52] 2026-08-25 23:38 — PPO_Voo_Reto_novo_24_teste_aeronave_instavel
+Referência: PPO_Voo_Reto_novo_99996_steps.zip | Total: 61 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo ===
+Data/Hora: 25/08/2026 23:35
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Verificar possibilidades de flapeio
+    Mudanças: 
+    - Modelo XML alterado para ter margem de fase negativa, verificar se o PPO é capaz de gerar flapeio.
+    - 6 milhões de steps
+
+Setup: Configurações iguais as de Berkeley, usar o modelo "Current_Model instavel"
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[11/52] 2026-08-26 02:09 — PPO_Voo_Reto_novo_25_teste_marginalmente_estavel
+Referência: PPO_Voo_Reto_novo_99996_steps.zip | Total: 61 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo ===
+Data/Hora: 26/08/2026 02:07
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Verificar possibilidades de flapeio
+    Mudanças: 
+    - Modelo XML alterado para ter margem de fase próxima de zero, verificar se o PPO é capaz de gerar flapeio.
+    - A posição da asa foi alterada diretamente no XML e a angulação no tempo foi avaliada pelo algoritmo de testePlaneio.py
+    - 6 milhões de steps
+
+Setup: Configurações iguais as de Berkeley, usar o modelo "Current_Model marginalmente estavel"
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[12/52] 2026-08-26 10:30 — PPO_Voo_Reto_novo_26_teste_15pc (14_bis)
+Referência: PPO_Voo_Reto_novo_99996_steps.zip | Total: 61 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo ===
+Data/Hora: 26/08/2026 10:28
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Verificar possibilidades de flapeio
+    Mudanças: 
+    - Modelo XML alterado para ter margem de fase de 15%, verificar se o PPO é capaz de gerar um flapeio similar ao modelo de margem estática de 70%.
+    - A posição da asa foi alterada diretamente no XML e a angulação no tempo foi avaliada pelo algoritmo de testePlaneio.py
+    - 6 milhões de steps
+
+Setup: Configurações iguais as de Berkeley, usar o modelo "Current_Model 15pc.xml". Que tenta realizar uma margem estática de 15% na aeronave.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[13/52] 2026-08-26 12:54 — PPO_Voo_Reto_novo_27_teste_15pc
+Referência: PPO_Voo_Reto_novo_99996_steps.zip | Total: 61 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo ===
+Data/Hora: 26/08/2026 12:52
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Verificar possibilidades de flapeio
+    Mudanças: 
+    - Modelo XML alterado para ter margem de fase de 15%, verificar se o PPO é capaz de gerar um flapeio similar ao modelo de margem estática de 70%.
+    - A posição da asa foi alterada diretamente no XML e a angulação no tempo foi avaliada pelo algoritmo de testePlaneio.py
+    - 6 milhões de steps
+    - O modelo antigo acabou voando como um 14 bis... Essa é uma segunda tentativa de voo com os mesmos parâmetros.
+
+Setup: Configurações iguais as de Berkeley, usar o modelo "Current_Model 15pc.xml". Que tenta realizar uma margem estática de 15% na aeronave.
+
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[14/52] 2026-09-04 18:20 — PPO_Voo_Reto_novo_28_multidirect_first_attemp
+Referência: PPO_Voo_Reto_novo_99996_steps.zip | Total: 61 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo ===
+Data/Hora: 04/09/2026 18:18
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Analisar flapeio multidirecional
+    Mudanças: 
+    - Foram feitas alterações nas funções reset e get_obs para que a aeronave conseguisse se identificar por meio
+    coordenadas locais ao invés de globais. Isso é necessário pois se ocorresse uma rotação de 90° no modelo anterior
+    ele deixaria de ser capaz de seguir a referência. Foram trazidos para o referencial local o sensor do tubo de pitot
+    e a distância entre o alvo e a aeronave em relação ao vetor local. 
+    - Ao final deseja-se que a aeronave seja capaz de voar em qualquer direção, não apenas ao longo do eixo X.
+    - Modelo XML: Current_Model.xml
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[15/52] 2026-09-04 22:05 — PPO_Voo_Reto_novo_29
+Referência: PPO_Voo_Reto_novo_29_99996_steps.zip | Total: 61 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo_29.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo_29 ===
+Data/Hora: 04/09/2026 22:02
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Analisar flapeio multidirecional
+    Mudanças: 
+    - O teste anterior de eliminação da lateralidade aparentemente não funcionou devido a presença de quatérnios
+    desnecessários no espaço de observação da aeronave que manchavam o treinamento e davam uma tendência a se manter em X.
+    - O modelo antigo (PPO_Voo_Reto_novo_28_multidirect_first_attemp) de 540 entradas não conseguiu ser capaz de se
+    movimentar em direções negativas de X e Y e pendeu para a direita quando seguiu em Y positivo.
+    - Nesse modelo se reduziu o espaço de observação para 515, eliminando a direção do quatérnio e usando o valor da gravidade
+    local e as velocidades da aeronave.
+    - Essa abordagem vai relativamente contra a abordagem do artigo, então será um teste.
+    - Ao final deseja-se que a aeronave seja capaz de voar em qualquer direção, não apenas ao longo do eixo X.
+    - Modelo XML: Current_Model.xml
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[16/52] 2026-09-05 01:05 — PPO_Voo_Reto_novo_29c
+Referência: PPO_Voo_Reto_novo_29c_99996_steps.zip | Total: 40 checkpoints | Alcance máx.: 3.999.840 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo_29c.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo_29c ===
+Data/Hora: 05/09/2026 01:03
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Melhorar flapeio multidirecional
+    Mudanças: 
+    - O teste anterior de determinou que a redução para 515 foi efetiva em eliminar a direcionalidade do sistema.
+    Sugerindo que o quatérnio estava realmente manchando o sistema.
+    - Redução da learning rate para 1e-5 para aprimorar a procura.
+    - Nesse modelo se reduziu o espaço de observação para 515, eliminando a direção do quatérnio e usando o valor da gravidade
+    local e as velocidades da aeronave.
+    - Essa é uma continuação do teste anterior (PPO_Voo_Reto_29).
+    - Modelo XML: Current_Model.xml
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 4000000.0
+Continuar Treino: True
+Learning Rate:1e-05
+Batch Size:64
+
+========================================================================================
+
+[17/52] 2026-09-12 03:21 — PPO_Voo_Reto_novo_30
+Referência: PPO_Voo_Reto_novo_30_99996_steps.zip | Total: 81 checkpoints | Alcance máx.: 7.999.680 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo_30.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo_30 ===
+Data/Hora: 12/09/2026 03:19
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Melhorar flapeio multidirecional
+    Mudanças: 
+    - Mesmo o teste anterior mostrando que a redução de entradas para 515 foi efetiva
+    em eliminar a direcionalidade do sistema, tentou-se realizar treinamentos que possuíssem
+    a "bússula" interna do quatérnio, mas que fossem treinados para voar em múltiplas direções
+    ao longo de todo o aprendizado. Vamos ver se essa nova técnica é eficaz.
+    - Voltou-se ao modelo de 540 entradas. Treinamento multidirecional
+    - Modelo XML: Current_Model.xml
+    - Setup, 540 entradas, multidirecional, voo reto nivelado.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 8000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[18/52] 2026-09-18 18:28 — PPO_Voo_Reto_novo_31
+Referência: PPO_Voo_Reto_novo_31_99996_steps.zip | Total: 81 checkpoints | Alcance máx.: 7.999.680 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo_31.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo_31 ===
+Data/Hora: 18/09/2026 18:26
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Retreinamento de Voo Reto com velocidade de atuação reduzida.
+    Mudanças:
+    - Treinamento feito do zero;
+    - Velocidade máxima dos servomotores reduzida para 600°/s para se aproximar mais de componentes reais;
+    - Alterado o alpha do filtro passa baixas para operar conforme a discretização por ZOH;
+    - Adicionadas esferas de movimentação futura do alvo na simulação;
+    - Buffer de movimentação futura do alvo implementado;
+    - Chão do ambiente de simulação comentado/removido;
+    - Movimentação multidirecional em torno de Z com setup de 515 entradas.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 8000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[19/52] 2026-09-18 22:46 — PPO_Sobe_Desce
+Referência: PPO_Sobe_Desce_1_99996_steps.zip | Total: 80 checkpoints | Alcance máx.: 7.999.680 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Sobe_Desce_1.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Sobe_Desce_1 ===
+Data/Hora: 18/09/2026 22:44
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar subida e descida (arfagem)
+    Mudanças:
+    - Trasnfusão de consciência do modelo treinado com 600°/s de velocidade máxima dos servos (modelo 31);
+    - Chão do ambiente de simulação comentado/removido;
+    - Restrição de tocar no chão comentada/removida;
+    - Movimentação multidirecional em torno de Z com sobe e desce, com o setup de 515 entradas.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 8000000.0
+Continuar Treino: True
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[20/52] 2026-09-19 14:08 — PPO_Sobe_Desce_1
+Referência: PPO_Sobe_Desce_1_99996_steps.zip | Total: 30 checkpoints | Alcance máx.: 2.999.880 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Sobe_Desce_1.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Sobe_Desce_1 ===
+Data/Hora: 19/09/2026 14:05
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar subida e descida (arfagem)
+    Mudanças:
+    - Transfusão de consciência do modelo treinado com 600°/s de velocidade máxima dos servos (modelo 31);
+    - Movimentação multidirecional em torno de Z com sobe e desce, com o setup de 515 entradas.
+    - Deixa o pássaro estabilizar o voo nos primeiros 6 segundos.
+    - Teste de treinamento com 3e6 de steps para tentar realizar um currículo de angulação gamma máxima.
+    - Depois tentar-se-á aumentar gamma para 45°/-60°.
+    - Adicionada bonificação no final do episódio para fazer o modelo convergir em sempre chegar no final.
+    - Alterada a função de recompensa para que o valor da atitude desejada (pitch) seja igual a média do valor da angulação das posições futuras.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 3000000.0
+Continuar Treino: True
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[21/52] 2026-09-19 15:58 — PPO_Voo_Reto_novo_32 (15pc)
+Referência: PPO_Voo_Reto_novo_32 (15pc)_99996_steps.zip | Total: 61 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo_32 (15pc).txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo_32 (15pc) ===
+Data/Hora: 19/09/2026 15:56
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Retreinamento de Voo Reto com modelo de supostos 15pc de demargem estática
+    Mudanças:
+    - Treino do zero;
+    - Velocidade de atuação de 600°/s;
+    - Movimentação multidirecional em torno de Z com voo reto, com o setup de 515 entradas;
+    - Adicionada bonificação no final do episódio para fazer o modelo convergir em sempre chegar no final;
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[22/52] 2026-09-19 18:41 — PPO_Voo_Reto_novo_32 (15pc)c
+Referência: PPO_Voo_Reto_novo_32 (15pc)c_99996_steps.zip | Total: 30 checkpoints | Alcance máx.: 2.999.880 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_novo_32 (15pc)c.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_novo_32 (15pc)c ===
+Data/Hora: 19/09/2026 18:39
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar subida e descida (TESTE)
+    Mudanças:
+    - Continuação de treinamento PPO_Voo_Reto_novo_32 (15pc);
+    - Velocidade de atuação de 600°/s;
+    - Movimentação multidirecional em torno de Z com subidas e descidas, com o setup de 515 entradas.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 3000000.0
+Continuar Treino: True
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[23/52] 2026-09-20 10:41 — PPO_Desce_Sobe
+Referência: PPO_Desce_Sobe_99996_steps.zip | Total: 60 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Desce_Sobe.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Desce_Sobe ===
+Data/Hora: 20/09/2026 10:39
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar subida e descida (TESTE)
+    Mudanças:
+    - Continuação de treinamento PPO_Voo_Reto_novo_31
+    - Variação de pitch alterada para +45/-60° (15° var)
+    - Tempo de mudança de pitch alterado para 9 segundos.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: True
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[24/52] 2026-09-20 15:14 — PPO_Desce_Sobe_1
+Referência: PPO_Desce_Sobe_1_99996_steps.zip | Total: 61 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Desce_Sobe_1.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Desce_Sobe_1 ===
+Data/Hora: 20/09/2026 15:11
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar subida e descida (TESTE)
+    Mudanças:
+    - Tentar aprender voo com pitch do ZERO
+    - Variação de pitch alterada para +45/-60° (15° var)
+    - Tempo de mudança de pitch alterado para 9 segundos.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[25/52] 2026-09-20 20:12 — PPO_Desce_Sobe_1c
+Referência: PPO_Desce_Sobe_1c_99996_steps.zip | Total: 37 checkpoints | Alcance máx.: 3.699.852 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Desce_Sobe_1c.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Desce_Sobe_1c ===
+Data/Hora: 20/09/2026 20:10
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar subida e descida (TESTE)
+    Mudanças:
+    - Continuação direta do treinamento PPO_Desce_Sobe_1 (que foi o modelo treinado do zero no ambiente aleatório)
+    - Criado um protocolo de voo, em que a aeronave deverá seguir sempre uma rota já estabelecida.
+    - Tempo de mudança de pitch alterado protocolarmente para 6 segundos.
+    - Alterada a coloração do background da visualização
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: True
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[26/52] 2026-09-20 21:53 — PPO_Sobe_Desce_2
+Referência: PPO_Sobe_Desce_2_99996_steps.zip | Total: 1 checkpoints | Alcance máx.: 99.996 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Sobe_Desce_2.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Sobe_Desce_2 ===
+Data/Hora: 20/09/2026 21:50
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar subida e descida (TESTE)
+    Mudanças:
+    - Treinamento do zero no ambiente protocolar.
+    - Sinal da função de recompensa do erro de energia alterado!!!
+    - Criado um protocolo de voo, em que a aeronave deverá seguir sempre uma rota já estabelecida.
+    - Tempo de mudança de pitch alterado protocolarmente para 6 segundos.
+    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 4000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[27/52] 2026-09-21 00:55 — PPO_Sobe_Desce_3
+Referência: PPO_Sobe_Desce_3_99996_steps.zip | Total: 61 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Sobe_Desce_3.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Sobe_Desce_3 ===
+Data/Hora: 21/09/2026 00:53
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar subida e descida (TESTE)
+    Mudanças:
+    - Treinamento do zero no ambiente protocolar.
+    - Sinal da função de recompensa do erro de energia alterado!!!
+    - Criado um protocolo de voo, em que a aeronave deverá seguir sempre uma rota já estabelecida.
+    - Tempo de mudança de pitch alterado protocolarmente para 6 segundos.
+    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[28/52] 2026-09-21 09:36 — PPO_Sobe_Desce_4
+Referência: PPO_Sobe_Desce_4_99996_steps.zip | Total: 60 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Sobe_Desce_4.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Sobe_Desce_4 ===
+Data/Hora: 21/09/2026 09:33
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar subida e descida (TESTE)
+    Mudanças:
+    - Transfusão de consciência do modelo 31
+    - Sinal da função de recompensa do erro de energia alterado!!!
+    - Criado um protocolo de voo, em que a aeronave deverá seguir sempre uma rota já estabelecida.
+    - Tempo de mudança de pitch alterado protocolarmente para 6 segundos.
+    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: True
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[29/52] 2026-09-21 12:12 — PPO_Sobe_Desce_5
+Referência: PPO_Sobe_Desce_5_99996_steps.zip | Total: 60 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Sobe_Desce_5.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Sobe_Desce_5 ===
+Data/Hora: 21/09/2026 12:10
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar subida e descida (TESTE)
+    Mudanças:
+    - Transfusão de consciência do modelo 31.
+    - Sinal da função de recompensa do erro de energia alterado!!!
+    - Criado um protocolo de voo, em que a aeronave deverá seguir sempre uma rota já estabelecida.
+    - Tempo de mudança de pitch alterado protocolarmente para 6 segundos.
+    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
+    - Repetição do PPO_Sobe_desce_4 com learning rate diminuida para evitar esquecimento catastrófico.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: True
+Learning Rate:1e-05
+Batch Size:64
+
+========================================================================================
+
+[30/52] 2026-09-21 16:13 — PPO_Sobe_Desce_6
+Referência: PPO_Sobe_Desce_6_99996_steps.zip | Total: 60 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Sobe_Desce_6.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Sobe_Desce_6 ===
+Data/Hora: 21/09/2026 16:11
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Verificação de completude de episódio durante voo reto
+    Mudanças:
+    - Transfusão de consciência do modelo 31.
+    - Voo reto.
+    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: True
+Learning Rate:1e-05
+Batch Size:64
+
+========================================================================================
+
+[31/52] 2026-09-21 21:17 — PPO_Sobe_Desce_7
+Referência: PPO_Sobe_Desce_7_99996_steps.zip | Total: 40 checkpoints | Alcance máx.: 3.999.840 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Sobe_Desce_7.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Sobe_Desce_7 ===
+Data/Hora: 21/09/2026 21:15
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar Subidas e Descidas.
+    Mudanças:
+    - Transfusão de consciência do modelo sobe desce 6 (gabarito reto).
+    - Voo protocolar com subidas e descidas.
+    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 4000000.0
+Continuar Treino: True
+Learning Rate:1e-05
+Batch Size:64
+
+========================================================================================
+
+[32/52] 2026-09-23 15:45 — PPO_Sobe_Desce_8
+Referência: PPO_Sobe_Desce_8_99996_steps.zip | Total: 15 checkpoints | Alcance máx.: 1.499.940 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Sobe_Desce_8.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Sobe_Desce_8 ===
+Data/Hora: 23/09/2026 15:42
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar Subidas e Descidas.
+    Mudanças:
+    - Transfusão de consciência do modelo sobe desce 6 (gabarito reto).
+    - Voo protocolar com subida constante de +15°.
+    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 1500000.0
+Continuar Treino: True
+Learning Rate:5e-05
+Batch Size:64
+
+========================================================================================
+
+[33/52] 2026-09-23 17:01 — PPO_Sobe_Desce_9
+Referência: PPO_Sobe_Desce_9_99996_steps.zip | Total: 35 checkpoints | Alcance máx.: 3.499.860 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Sobe_Desce_9.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Sobe_Desce_9 ===
+Data/Hora: 23/09/2026 19:23
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar Subidas e Descidas.
+    Mudanças:
+    - Transfusão de consciência do modelo sobe desce 8 (gabarito 15°).
+    - Voo protocolar com subida, primeiro de 15° (3s), depois de +30° constante.
+    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
+    - A angulação máxima do profundor foi alterada para 40° e a do pitch para 35° a partir do step 1,2M.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 800000.0
+Continuar Treino: True
+Learning Rate:1e-05
+Batch Size:64
+
+========================================================================================
+
+[34/52] 2026-09-23 20:28 — PPO_Sobe_Desce_10
+Referência: PPO_Sobe_Desce_10_99996_steps.zip | Total: 15 checkpoints | Alcance máx.: 1.499.940 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Sobe_Desce_10.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Sobe_Desce_10 ===
+Data/Hora: 23/09/2026 20:24
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar Subidas e Descidas.
+    Mudanças:
+    - Transfusão de consciência do modelo sobe desce 8 (gabarito 15°).
+    - Teste de Voo protocolar com descida, primeiro de -15° (3s), depois de -30° constante, -45 e -60.
+    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
+    - A angulação máxima do profundor foi alterada para 40° e a do pitch para 35°.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 1500000.0
+Continuar Treino: True
+Learning Rate:4e-05
+Batch Size:64
+
+========================================================================================
+
+[35/52] 2026-09-24 14:23 — PPO_Sobe_Desce_11
+Referência: PPO_Sobe_Desce_11_99996_steps.zip | Total: 15 checkpoints | Alcance máx.: 1.499.940 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Sobe_Desce_11.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Sobe_Desce_11 ===
+Data/Hora: 24/09/2026 14:21
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar Subidas e Descidas.
+    Mudanças:
+    - Transfusão de consciência do modelo sobe desce 8 (gabarito 15°).
+    - Teste de Voo protocolar com descida, constante de -15°.
+    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
+    - A angulação máxima do profundor foi alterada para 40° e a do pitch para 35°.
+    - Função de recompensa do erro de pitch preditivo
+    - Colocada uma parede física para punir o pássaro por continuar seguindo reto na descida. Tentar incutir processo preditivo.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 1500000.0
+Continuar Treino: True
+Learning Rate:0.0003
+Batch Size:64
+
+========================================================================================
+
+[36/52] 2026-09-24 19:35 — PPO_Sobe_Desce_12
+Referência: PPO_Sobe_Desce_12_99996_steps.zip | Total: 40 checkpoints | Alcance máx.: 3.999.840 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Sobe_Desce_12.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Sobe_Desce_12 ===
+Data/Hora: 24/09/2026 20:26
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar Subidas e Descidas.
+    Mudanças:
+    - Transfusão de consciência do modelo sobe desce 8 (gabarito 15°).
+    - Teste de Voo protocolar com subida de 6 s 15°, voo reto por 6s e descida constante de -15°.
+    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
+    - A angulação máxima do profundor foi alterada para 40° e a do pitch para 35°.
+    - Função de recompensa do erro de pitch preditivo
+    - Removida a parede.
+    - Sinal do valor de pitch agora não invertido!!!
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 2000000.0
+Continuar Treino: True
+Learning Rate:5e-05
+Batch Size:64
+
+========================================================================================
+
+[37/52] 2026-09-24 22:01 — PPO_Sobe_Desce_13
+Referência: PPO_Sobe_Desce_13_99996_steps.zip | Total: 20 checkpoints | Alcance máx.: 1.999.920 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Sobe_Desce_13.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Sobe_Desce_13 ===
+Data/Hora: 24/09/2026 21:59
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Consolidar Subidas e Descidas.
+    Mudanças:
+    - Transfusão de consciência do modelo sobe desce 12 (melhor caso subida 15° e descida 15°).
+    - Teste de Voo protocolar com subidas e descidas de 15° alternadas com retas.
+    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
+    - A angulação máxima do profundor foi alterada para 40° e a do pitch para 35°.
+    - Função de recompensa do erro de pitch preditivo
+    - Removida a parede.
+    - Sinal do valor de pitch agora não invertido!!!
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 2000000.0
+Continuar Treino: True
+Learning Rate:3e-05
+Batch Size:64
+
+========================================================================================
+
+[38/52] 2026-09-28 11:17 — PPO_Voo_Reto_Multidirecional
+Referência: PPO_Voo_Reto_Multidirecional_99996_steps.zip | Total: 92 checkpoints | Alcance máx.: 9.099.636 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_Multidirecional.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_Multidirecional ===
+Data/Hora: 28/09/2026 21:23
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Retreinamento de Voo Reto Multidirecional em Z com 540 entradas.
+    Mudanças:
+    - Tentar só na angulação de 0.0 para verificar possibilidade relativa a arfagem.
+    - Continuação de treinamentodo melhor caso de treinamento multidir com 540 entradas.
+    - Retornando com a arquitetura de 540 entradas.
+    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
+    - A angulação máxima do profundor foi alterada para 40° e a do pitch para 35°.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 1000000.0
+Continuar Treino: True
+Learning Rate:1e-05
+Batch Size:64
+
+========================================================================================
+
+[39/52] 2026-09-28 20:02 — PPO_Voo_Reto_Multidirecional_1
+Referência: PPO_Voo_Reto_Multidirecional_1_99996_steps.zip | Total: 10 checkpoints | Alcance máx.: 999.960 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_Multidirecional_1.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_Multidirecional_1 ===
+Data/Hora: 28/09/2026 20:00
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Retreinamento de Voo Reto Multidirecional em Z com 540 entradas.
+    Mudanças:
+    - Tentar só na angulação de 0.0 para verificar possibilidade relativa a arfagem.
+    - Continuação de treinamentodo melhor caso de treinamento multidir com 540 entradas.
+    - Retornando com a arquitetura de 540 entradas.
+    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
+    - A angulação máxima do profundor foi alterada para 40° e a do pitch para 35°.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 1000000.0
+Continuar Treino: True
+Learning Rate:1e-05
+Batch Size:64
+
+========================================================================================
+
+[40/52] 2026-09-29 08:53 — PPO_Sobe_Desce_Quat
+Referência: PPO_Sobe_Desce_Quat_99996_steps.zip | Total: 42 checkpoints | Alcance máx.: 4.199.832 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Sobe_Desce_Quat.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Sobe_Desce_Quat ===
+Data/Hora: 29/09/2026 11:14
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Tentativa sobe e desce com os quatérnios.
+    Mudanças:
+    - Manter heading angle de 0.0 para verificar possibilidade relativa a arfagem.
+    - Continuação de treinamentodo melhor caso de treinamento multidir com 540 entradas.
+    - Angulação gamma inicial de 0°, depois 15° e por fim 30° constante.
+    - Arquitetura de 540 entradas.
+    - A velocidade inicial do pássaro foi igualada com a velocidade alvo.
+    - A angulação máxima do profundor foi alterada para 40° e a do pitch para 35°.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 2000000.0
+Continuar Treino: True
+Learning Rate:0.0001
+Batch Size:64
+
+========================================================================================
+
+[41/52] 2026-10-13 08:40 — PPO_Voo_Reto_64
+Referência: PPO_Voo_Reto_64_99996_steps.zip | Total: 61 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_64.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_64 ===
+Data/Hora: 13/10/2026 08:39
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Retentativa de voo reto multidirecional com os quatérnios e RL de 64^2.
+    Mudanças:
+    - Heading angle de aleatório.
+    - Treinamento do zero.
+    - Voo reto apenas.
+    - Arquitetura de 540 entradas.
+    - A velocidade inicial do pássaro igualada com a velocidade alvo.
+    - A angulação máxima do profundor foi alterada para 40° e a do pitch para 35°.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0001
+Batch Size:64
+
+========================================================================================
+
+[42/52] 2026-10-20 04:59 — PPO_Voo_Reto_64_1
+Referência: PPO_Voo_Reto_64_1_99996_steps.zip | Total: 61 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_64_1.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_64_1 ===
+Data/Hora: 20/10/2026 04:57
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Retentativa de voo reto multidirecional com os quatérnios e RL de 64^2.
+    Mudanças:
+    - Heading angle de aleatório.
+    - Treinamento do zero.
+    - Voo reto apenas.
+    - Arquitetura de 540 entradas.
+    - A velocidade inicial do pássaro igualada com a velocidade alvo.
+    - A angulação do profundor alterada para 40°, pitch para 35° e flap para 50°.
+    - Modelo utilizando forcelimited com dados de servos reais.
+    - Ação passada agora representa uma normalização real do range máximo.
+    - Massas dos motores internos e da fuselagem alterada.
+    - Treino para simular no servo real com ESP32.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0001
+Batch Size:64
+
+========================================================================================
+
+[43/52] 2026-10-21 04:55 — PPO_Voo_Reto_64_2
+Referência: PPO_Voo_Reto_64_2_99996_steps.zip | Total: 61 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_64_2.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_64_2 ===
+Data/Hora: 21/10/2026 04:53
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Retentativa de voo reto multidirecional com os quatérnios e RL de 64^2.
+    Mudanças:
+    - Heading angle de aleatório.
+    - Treinamento do zero.
+    - Voo reto apenas.
+    - Arquitetura de 540 entradas.
+    - A velocidade inicial do pássaro igualada com a velocidade alvo.
+    - A angulação do profundor alterada para 40°, pitch para 35° e flap para 50°.
+    - Modelo utilizando forcelimited com dados de servos reais.
+    - Ação passada agora representa uma normalização real do range máximo.
+    - Massas dos motores internos e da fuselagem alterada.
+    - Treino para simular no servo real com ESP32.
+    - Angulação máxima dos servos de flap alterada para 460°/s.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0001
+Batch Size:64
+
+========================================================================================
+
+[44/52] 2026-11-18 02:50 — PPO_Voo_Reto_Tuned
+Referência: PPO_Voo_Reto_Tuned_99996_steps.zip | Total: 61 checkpoints | Alcance máx.: 5.999.760 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_Tuned.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_Tuned ===
+Data/Hora: 18/11/2026 02:48
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Voo reto multidirecional usando servos calibrados.
+    Mudanças:
+    - Heading angle aleatório.
+    - Treinamento do zero.
+    - Voo reto apenas.
+    - Arquitetura de 540 entradas.
+    - Velocidade inicial igual a velocidade do alvo.
+    - Servos ajustados conforme Matlab.
+    - Ação passada agora representa uma normalização real do range máximo.
+    - Massas dos motores internos e da fuselagem alterada.
+    - Removido cálculo de max_deltas. Agora a velocidade máxima é determinada pelo modelo do atuador.
+    - Removido o filtro passa baixas para não atenuar mais ainda o torque dos atuadores (sugestão do Gemini).
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 6000000.0
+Continuar Treino: False
+Learning Rate:0.0001
+Batch Size:64
+
+========================================================================================
+
+[45/52] 2026-11-23 04:35 — PPO_Voo_Reto_Normalized
+Referência: PPO_Voo_Reto_Normalized_99996_steps.zip | Total: 81 checkpoints | Alcance máx.: 7.999.680 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_Normalized.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_Normalized ===
+Data/Hora: 23/11/2026 04:34
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Voo reto multidirecional usando servos calibrados com normalização.
+    Mudanças:
+    - Heading angle aleatório.
+    - Treinamento do zero.
+    - Voo reto apenas.
+    - Arquitetura de 540 entradas.
+    - Velocidade inicial igual a velocidade do alvo.
+    - Servos ajustados conforme Matlab.
+    - Ação passada agora representa uma normalização real do range máximo.
+    - Inputs da rede neural agora estão todos normalizados entre [-1.0 : 1.0]
+    - Removido cálculo de max_deltas. Agora a velocidade máxima é determinada pelo modelo do atuador.
+    - Retorno do filtro passa baixas de 7Hz.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 8000000.0
+Continuar Treino: False
+Learning Rate:0.0001
+Batch Size:64
+
+========================================================================================
+
+[46/52] 2026-11-23 13:23 — PPO_Voo_Reto_Normalized_Randomized
+Referência: PPO_Voo_Reto_Normalized_Randomized_99996_steps.zip | Total: 80 checkpoints | Alcance máx.: 7.999.680 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_Normalized_Randomized.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_Normalized_Randomized ===
+Data/Hora: 23/11/2026 13:21
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Voo reto multidirecional usando servos calibrados com normalização e randomização de domínio.
+    Mudanças:
+    - Flag de randomização de domínio como True.
+    - Heading angle aleatório.
+    - Treinamento continuado do modelo PPO_Voo_Reto_Normalized_7499700_steps.
+    - Voo reto multidirecional apenas.
+    - Arquitetura de 540 entradas.
+    - Velocidade inicial igual a velocidade do alvo.
+    - Servos do XML ajustados conforme Matlab.
+    - Ação passada agora representa uma normalização real do range máximo.
+    - Inputs da rede neural agora estão todos normalizados entre [-1.0 : 1.0]
+    - Removido cálculo de max_deltas. Agora a velocidade máxima é determinada pelo modelo do atuador.
+    - Retorno do filtro passa baixas de 7Hz.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 8000000.0
+Continuar Treino: True
+Learning Rate:0.0001
+Batch Size:64
+
+========================================================================================
+
+[47/52] 2026-11-24 04:09 — PPO_Voo_Reto_Coreless
+Referência: PPO_Voo_Reto_Coreless_99996_steps.zip | Total: 81 checkpoints | Alcance máx.: 7.999.680 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_Coreless.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_Coreless ===
+Data/Hora: 24/11/2026 04:08
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Voo reto multidirecional usando servos CORELESS com normalização de entradas.
+    Mudanças:
+    - Heading angle aleatório.
+    - Treinamento feito do zero.
+    - Voo reto multidirecional apenas.
+    - Arquitetura de 540 entradas.
+    - Velocidade inicial igual a velocidade do alvo.
+    - Servos do XML ajustados conforme Matlab.
+    - Inputs da rede neural agora estão todos normalizados entre [-1.0 : 1.0]
+    - Removido cálculo de max_deltas. Agora a velocidade máxima é determinada pelo modelo do atuador.
+    - Permanece com o filtro passa baixas de 7Hz.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 8000000.0
+Continuar Treino: False
+Learning Rate:0.0001
+Batch Size:64
+
+========================================================================================
+
+[48/52] 2026-11-25 02:31 — PPO_Voo_Reto_Coreless_Arfagem
+Referência: PPO_Voo_Reto_Coreless_Arfagem_99996_steps.zip | Total: 80 checkpoints | Alcance máx.: 7.999.680 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_Coreless_Arfagem.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_Coreless_Arfagem ===
+Data/Hora: 25/11/2026 02:30
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Voo arfado multidirecional usando servos CORELESS com normalização de entradas.
+    Mudanças:
+    - Heading angle aleatório.
+    - Treinamento continuado de PPO_Voo_Reto_Coreless_2999880_steps.zip.
+    - Voo arfado multidirecional (modo "aleatório") com gamma de +-10° max.
+    - Tempo de alteração do voo arfado de 3 segundos. 
+    - Arquitetura de 540 entradas.
+    - Velocidade inicial igual a velocidade do alvo.
+    - Servos do XML ajustados conforme Matlab.
+    - Inputs da rede neural agora estão todos normalizados entre [-1.0 : 1.0]
+    - Removido cálculo de max_deltas. Agora a velocidade máxima é determinada pelo modelo do atuador.
+    - Permanece com o filtro passa baixas de 7Hz.
+    - Peso da sigmoide da posição alterado para 1.0.
+    - Quantidade de steps totais por episódio alterada para 1500 no treinamento (conforme Cai et. al).
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 8000000.0
+Continuar Treino: True
+Learning Rate:0.0001
+Batch Size:64
+
+========================================================================================
+
+[49/52] 2026-11-25 04:51 — PPO_Voo_Reto_Coreless_Quinada
+Referência: PPO_Voo_Reto_Coreless_Quinada_99996_steps.zip | Total: 80 checkpoints | Alcance máx.: 7.999.680 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_Coreless_Quinada.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_Coreless_Quinada ===
+Data/Hora: 25/11/2026 04:50
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Voo com guinada usando servos CORELESS com normalização de entradas.
+    Mudanças:
+    - Heading angle aleatório.
+    - Treinamento continuado de PPO_Voo_Reto_Coreless_Arfagem_5999760_steps.
+    - Voo guinado multidirecional (modo "aleatório") com yaw de +-10° max.
+    - Tempo de alteração do voo guinado de 3 segundos. 
+    - Arquitetura de 540 entradas.
+    - Velocidade inicial igual a velocidade do alvo.
+    - Servos do XML ajustados conforme Matlab.
+    - Inputs da rede neural agora estão todos normalizados entre [-1.0 : 1.0]
+    - Removido cálculo de max_deltas. Agora a velocidade máxima é determinada pelo modelo do atuador.
+    - Permanece com o filtro passa baixas de 7Hz.
+    - Peso da sigmoide da posição alterado para 1.0.
+    - Quantidade de steps totais por episódio retornada para 5000 no treinamento. (O antigo ficou com 5000 mesmo...)
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 8000000.0
+Continuar Treino: True
+Learning Rate:0.0001
+Batch Size:64
+
+========================================================================================
+
+[50/52] 2026-11-25 09:33 — PPO_Voo_Reto_Coreless_Random
+Referência: PPO_Voo_Reto_Coreless_Random_99996_steps.zip | Total: 80 checkpoints | Alcance máx.: 7.999.680 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_Coreless_Random.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_Coreless_Random ===
+Data/Hora: 25/11/2026 09:32
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Voo reto com randomização de domínio para servos CORELESS.
+    Mudanças:
+    - Heading angle aleatório.
+    - Treinamento continuado de PPO_Voo_Reto_Coreless_Quinada_2899884_steps.
+    - Voo reto multidirecional.
+    - Arquitetura de 540 entradas.
+    - Servos do XML ajustados conforme Matlab.
+    - Inputs da rede neural agora estão todos normalizados entre [-1.0 : 1.0]
+    - Removido cálculo de max_deltas. Agora a velocidade máxima é determinada pelo modelo do atuador.
+    - Permanece com o filtro passa baixas de 7Hz.
+    - Peso da sigmoide da posição alterado para 1.0.
+    - Quantidade de steps totais por episódio alterada para 1500 (conforme Cai et al).
+    - Learning rate abaixada para 3e-5.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 8000000.0
+Continuar Treino: True
+Learning Rate:3e-05
+Batch Size:64
+
+========================================================================================
+
+[51/52] 2026-11-27 03:54 — PPO_Voo_Reto_Coreless_Random_1
+Referência: PPO_Voo_Reto_Coreless_Random_1_99996_steps.zip | Total: 80 checkpoints | Alcance máx.: 7.999.680 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_Coreless_Random_1.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_Coreless_Random_1 ===
+Data/Hora: 27/11/2026 03:53
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Voo reto com randomização de domínio para servos CORELESS.
+    Mudanças:
+    - Heading angle aleatório.
+    - Utilização de ruídos nos sensores.
+    - Treinamento continuado de PPO_Voo_Reto_Coreless_Arfagem_5999760_steps.
+    - Voo reto multidirecional.
+    - Arquitetura de 540 entradas.
+    - Servos do XML ajustados conforme Matlab.
+    - Inputs da rede neural agora estão todos normalizados entre [-1.0 : 1.0]
+    - Removido cálculo de max_deltas. Agora a velocidade máxima é determinada pelo modelo do atuador.
+    - Retirado o filtro passa baixas de 7Hz.
+    - Quantidade de steps totais por episódio alterada para 1500 (conforme Cai et al).
+    - Learning rate abaixada para 3e-5.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 8000000.0
+Continuar Treino: True
+Learning Rate:3e-05
+Batch Size:64
+
+========================================================================================
+
+[52/52] 2026-12-05 00:44 — PPO_Voo_Reto_Coreless_Random_2
+Referência: PPO_Voo_Reto_Coreless_Random_2_100000_steps.zip | Total: 80 checkpoints | Alcance máx.: 8.000.000 steps
+----------------------------------------------------------------------------------------
+--- Arquivo: notas_experimento_PPO_Voo_Reto_Coreless_Random_2.txt ---
+=== REGISTRO DO EXPERIMENTO: PPO_Voo_Reto_Coreless_Random_2 ===
+Data/Hora: 05/12/2026 00:43
+
+--- NOTAS DO PESQUISADOR ---
+Objetivo: Voo reto com randomização de domínio para servos CORELESS.
+    Mudanças:
+    - Heading angle aleatório. Voo reto multidirecional.
+    - Utilização de ruídos nos sensores.
+    - Treinamento continuado de PPO_Voo_Reto_Coreless_Arfagem_5999760_steps.
+    - Arquitetura de 540 entradas.
+    - Servos do XML ajustados conforme Matlab.
+    - Inputs da rede neural agora estão todos normalizados entre [-1.0 : 1.0]
+    - Removido cálculo de max_deltas. Agora a velocidade máxima é determinada pelo modelo do atuador.
+    - Retirado o filtro passa baixas de 7Hz.
+    - Quantidade de steps totais por episódio alterada para 1500 (conforme Cai et al).
+    - Learning rate de 5e-5.
+    - Mais simetria a consistência na randomização de domínio.
+
+--- HIPERPARÂMETROS AUTOMÁTICOS ---
+Total Steps: 8000000.0
+Continuar Treino: True
+Learning Rate:5e-05
+Batch Size:64
+
+========================================================================================

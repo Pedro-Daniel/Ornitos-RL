@@ -11,15 +11,15 @@ from gymnasium import spaces
 # ==============================================================================
 # CHAVES GLOBAIS PADRÃO (PODEM SER SOBRESCRITAS VIA ARGUMENTOS NO __init__)
 # ==============================================================================
-XML_PATH = "Modelos XML/Current_Model.xml"
+XML_PATH = "Modelos XML/Peregrin_Model.xml"
 
 PARAM_RANDOMIZATION = False  # Estágio 2: Física, aerodinâmica, vento e lançamento
-SENSOR_NOISE = False         # Estágio 3: Bias por episódio + ruído gaussiano nos 13 sensores
-NORMALIZAR_OBS = False        # SEMPRE TRUE - Normalização por constantes fixas (portável para C/ESP32)
+SENSOR_NOISE = True          # Estágio 3: Bias por episódio + ruído gaussiano nos 13 sensores
+NORMALIZAR_OBS = True        # SEMPRE TRUE - Normalização por constantes fixas (portável para C/ESP32)
 
 VISUALIZAR_VENTO = True      # Exibe seta 2m acima da aeronave se houver vento (1.0 m/s = 1.0 m)
 
-MAX_STEPS = 5000
+MAX_STEPS = 1500
 
 # ==============================================================================
 # CONFIGURAÇÕES SEM NÚMEROS MÁGICOS (DATACLASSES)
@@ -31,19 +31,19 @@ class ConfigRandomizacao:
     faixa_atuador: tuple = (0.9, 1.1)          # Multiplicador em kp e forcerange (queda de bateria)
     faixa_massa_inercia: tuple = (0.9, 1.1)    # Multiplicador em body_mass e body_inertia
     faixa_com_m: tuple = (-0.03, 0.03)         # Deslocamento de CoM (±3 cm)
-    faixa_com_m_ajuste: tuple = (-0.01, 0.01)  # Deslocamento lateral da calda e offset entre asas (±1 cm)
+    faixa_com_m_ajuste: tuple = (-0.005, 0.005)  # Deslocamento lateral da calda e offset entre asas (±5 mm)
     faixa_coef_aero: tuple = (0.7, 1.3)        # Multiplicador nos 5 fluidcoef (geom_fluid[:, 1:6])
     faixa_massa_adicionada: tuple = (0.9, 1.1) # Multiplicador em m_A e I_A (geom_fluid[:, 6:12])
 
     # Vento constante por episódio no referencial global (m/s)
     vento_x_max: float = 0.25
-    vento_y_max: float = 0.5
+    vento_y_max: float = 0.25
     vento_z_max: float = 0.4
     vento_z_min: float = 0.2 #(negativo)
 
     # Condições iniciais de lançamento
     raio_pos_inicial_m: float = 0.25
-    faixa_vel_inicial_mult: tuple = (1.0 / 3.0, 5.0 / 3.0)
+    faixa_vel_inicial_mult: tuple = (0.65, 1.35)
     roll_inicial_max_deg: float = 15.0
     pitch_inicial_min_deg: float = 15.0 #(negativo porque pitch é invertido)
     pitch_inicial_max_deg: float = 2.0
@@ -154,8 +154,8 @@ class OrnitoEnv(gym.Env):
         self.render_mode = False
         self.viewer = None
 
-        self.vel_target = 3.8
-        self.vel_inicial = self.vel_target/1.0
+        self.vel_target = 6.25 #3.8!!!
+        self.vel_inicial = self.vel_target
         self.z_inicial_nominal = 50.0
         self.lim_area = 3.0
 
@@ -185,6 +185,8 @@ class OrnitoEnv(gym.Env):
         self.ep_step = 0
         self.amplitude_rad = np.deg2rad(np.array([100.0, 70.0, 100.0, 70.0, 80.0], dtype=np.float64))
         self.semiamplitude_rad = self.amplitude_rad / 2.0
+
+        self.vel_video = 0.5 # Velocidade de reprodução do vídeo (1.0 = tempo real, 3.0 = 3x mais rápido)
 
         # Guarda os parâmetros físicos nominais para restauração limpa a cada reset()
         self._salvar_parametros_nominais()
@@ -246,13 +248,13 @@ class OrnitoEnv(gym.Env):
         fatores_damp = rng.uniform(cfg.faixa_damping[0], cfg.faixa_damping[1], size=5)
         self.model.dof_damping[6:11] = self.default_dof_damping[6:11] * fatores_damp
 
-        # 2. Ganho (kp) e limite de torque dos 5 atuadores <position>
-        # Para atuador <position>, gainprm[:, 0] = kp e biasprm[:, 1] = -kp devem escalar juntos
-        fatores_atuador = rng.uniform(cfg.faixa_atuador[0], cfg.faixa_atuador[1], size=self.model.nu)
-        self.model.actuator_gainprm[:, 0] = self.default_actuator_gainprm[:, 0] * fatores_atuador
-        self.model.actuator_biasprm[:, 1] = self.default_actuator_biasprm[:, 1] * fatores_atuador
+
+        # 2. Ganho (kp) e limite de torque: multiplicador ÚNICO global (queda de bateria)
+        fator_atuador = float(rng.uniform(cfg.faixa_atuador[0], cfg.faixa_atuador[1]))
+        self.model.actuator_gainprm[:, 0] = self.default_actuator_gainprm[:, 0] * fator_atuador
+        self.model.actuator_biasprm[:, 1] = self.default_actuator_biasprm[:, 1] * fator_atuador
         self.model.actuator_forcerange[:, :] = (
-            self.default_actuator_forcerange * fatores_atuador[:, np.newaxis]
+            self.default_actuator_forcerange * fator_atuador
         )
 
         # 3. Massa e Inércia dos links da aeronave (mesmo fator por link preserva positividade)
@@ -261,19 +263,46 @@ class OrnitoEnv(gym.Env):
             self.model.body_mass[bid] = self.default_body_mass[bid] * fator_m
             self.model.body_inertia[bid] = self.default_body_inertia[bid] * fator_m
 
-        # 4. Posição do Centro de Massa (CoM): ±5 cm nos 4 corpos principais
+        # 4. Posição do Centro de Massa (CoM)
+        # Sorteia deslocamento simétrico para o par de asas + ajuste longitudinal (±5 mm) entre elas
+        pos_asa_base = rng.uniform(cfg.faixa_com_m[0], cfg.faixa_com_m[1], size=3)
+        
         for bid in self.com_body_ids:
-            delta_com = rng.uniform(cfg.faixa_com_m[0], cfg.faixa_com_m[1], size=3)
+            nome_corpo = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_BODY, bid)
+            ajuste_asas = rng.uniform(cfg.faixa_com_m_ajuste[0], cfg.faixa_com_m_ajuste[1], size=3)
+
+            if nome_corpo == "asa_esq":
+                # Asa Esquerda: +X frente, +Y esquerda (envergadura), +Z cima
+                delta_com = pos_asa_base + ajuste_asas
+
+            elif nome_corpo == "asa_dir":
+                # Asa Direita: espelhada em Y (-pos_asa_base) e ajuste longitudinal oposto (+ajuste_x_asas)
+                delta_com = np.array([
+                    pos_asa_base[0] + ajuste_asas[0],
+                    -pos_asa_base[1] + ajuste_asas[1],
+                    pos_asa_base[2] + ajuste_asas[2],
+                ], dtype=np.float64)
+
+            else:
+                # Torso e cauda: ±3 cm independentes nos 3 eixos (X, Y, Z)
+                delta_com = rng.uniform(cfg.faixa_com_m[0], cfg.faixa_com_m[1], size=3)
+
             self.model.body_ipos[bid] = self.default_body_ipos[bid] + delta_com
 
-        # 5. Coeficientes Aerodinâmicos (indices 1:6) e Massa/Inércia Adicionadas (indices 6:12)
+        # 5. Coeficientes Aerodinâmicos globais no episódio (mesmo ar para todas as superfícies)
+        # Índices em geom_fluid[:, 1:6]: [CD_blunt, CD_slender, CD_angular, CK, CM]
+        fatores_aero_episodio = rng.uniform(cfg.faixa_coef_aero[0], cfg.faixa_coef_aero[1], size=5)
+        fatores_added_episodio = rng.uniform(
+            cfg.faixa_massa_adicionada[0], cfg.faixa_massa_adicionada[1], size=6
+        )
+
         for gid in self.aero_geom_ids:
-            fatores_aero = rng.uniform(cfg.faixa_coef_aero[0], cfg.faixa_coef_aero[1], size=5)
-            fatores_added = rng.uniform(
-                cfg.faixa_massa_adicionada[0], cfg.faixa_massa_adicionada[1], size=6
+            self.model.geom_fluid[gid, 1:6] = (
+                self.default_geom_fluid[gid, 1:6] * fatores_aero_episodio
             )
-            self.model.geom_fluid[gid, 1:6] = self.default_geom_fluid[gid, 1:6] * fatores_aero
-            self.model.geom_fluid[gid, 6:12] = self.default_geom_fluid[gid, 6:12] * fatores_added
+            self.model.geom_fluid[gid, 6:12] = (
+                self.default_geom_fluid[gid, 6:12] * fatores_added_episodio
+            )
 
         # 6. Vento 3D global (m/s)
         self.model.opt.wind[:] = np.array([
@@ -402,6 +431,180 @@ class OrnitoEnv(gym.Env):
             )
             if scn.ngeom < 1:
                 scn.ngeom = 1
+
+    def imprimir_diagnostico_episodio(self):
+        """Imprime um relatório detalhado de todos os parâmetros randomizados e vieses do episódio."""
+        sep = "=" * 88
+        sub = "-" * 88
+
+        def _fator_seguro(atual, nominal):
+            return np.divide(
+                atual,
+                nominal,
+                out=np.ones_like(atual, dtype=np.float64),
+                where=np.abs(nominal) > 1e-12,
+            )
+
+        print(f"\n{sep}")
+        print(f"DIAGNÓSTICO DO EPISÓDIO | Seed: {getattr(self, 'last_seed', 'N/A')}")
+        print(
+            f"Passos executados: {self.ep_step}/{MAX_STEPS} ({self.data.time:.2f} s) | "
+            f"Domain Rand: {self.param_randomization} | Sensor Noise: {self.sensor_noise}"
+        )
+        print(sep)
+
+        # ----------------------------------------------------------------------
+        # 1. CONDIÇÕES INICIAIS DE LANÇAMENTO E VENTO GLOBAL
+        # ----------------------------------------------------------------------
+        pos_nom = np.array([0.0, 0.0, self.z_inicial_nominal])
+        pos_ini = getattr(self, "pos_inicial", pos_nom)
+        delta_pos_cm = (pos_ini - pos_nom) * 100.0
+        mult_vel = self.vel_inicial / max(self.vel_target, 1e-9)
+
+        vento = self.model.opt.wind
+        norma_vento = float(np.linalg.norm(vento))
+
+        print("[1] LANÇAMENTO E VENTO 3D GLOBAL")
+        print(
+            f"  Posição Inicial (m)  : [{pos_ini[0]:+.3f}, {pos_ini[1]:+.3f}, {pos_ini[2]:+.3f}] "
+            f"(Δ = [{delta_pos_cm[0]:+.2f}, {delta_pos_cm[1]:+.2f}, {delta_pos_cm[2]:+.2f}] cm)"
+        )
+        print(
+            f"  Velocidade Inicial   : {self.vel_inicial:.3f} m/s ({mult_vel * 100.0:5.1f}% de {self.vel_target:.2f} m/s)"
+        )
+        print(
+            f"  Atitude Inicial (°)  : Roll = {getattr(self, 'roll_init_deg', 0.0):+6.2f}° | "
+            f"Pitch = {getattr(self, 'pitch_init_deg', 0.0):+6.2f}° | "
+            f"Heading = {np.rad2deg(self.heading_angle):+7.2f}°"
+        )
+        print(
+            f"  Vento Global (m/s)   : Vx = {vento[0]:+.3f} | Vy = {vento[1]:+.3f} | "
+            f"Vz = {vento[2]:+.3f} (||V|| = {norma_vento:.3f} m/s)"
+        )
+
+        # ----------------------------------------------------------------------
+        # 2. MASSA, INÉRCIA E CENTRO DE MASSA (CoM) POR CORPO DA AERONAVE
+        # ----------------------------------------------------------------------
+        print(f"\n{sub}")
+        print("[2] MASSA, INÉRCIA E DESLOCAMENTO DE CoM POR CORPO (body_mass / body_ipos)")
+        massa_total_nom = 0.0
+        massa_total_atual = 0.0
+
+        for bid in self.robot_body_ids:
+            nome_corpo = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_BODY, bid) or f"body_{bid}"
+            m_nom = float(self.default_body_mass[bid])
+            m_cur = float(self.model.body_mass[bid])
+            fator_m = (m_cur / m_nom) if m_nom > 1e-12 else 1.0
+
+            massa_total_nom += m_nom
+            massa_total_atual += m_cur
+
+            ipos_cur = self.model.body_ipos[bid]
+            delta_com_mm = (ipos_cur - self.default_body_ipos[bid]) * 1000.0
+            iner_cur = self.model.body_inertia[bid]
+
+            print(
+                f"  {nome_corpo:<14s}: Massa = {m_cur * 1000.0:6.2f} g ({fator_m * 100.0:5.1f}%) | "
+                f"ΔCoM = [{delta_com_mm[0]:+6.2f}, {delta_com_mm[1]:+6.2f}, {delta_com_mm[2]:+6.2f}] mm | "
+                f"Inércia = [{iner_cur[0]:.2e}, {iner_cur[1]:.2e}, {iner_cur[2]:.2e}] kg·m²"
+            )
+
+        print(
+            f"  {'MASSA TOTAL':<14s}: {massa_total_atual * 1000.0:6.2f} g "
+            f"(Nominal: {massa_total_nom * 1000.0:6.2f} g | {(massa_total_atual / max(massa_total_nom, 1e-9)) * 100.0:5.1f}%)"
+        )
+
+        # ----------------------------------------------------------------------
+        # 3. ATUADORES E AMORTECIMENTO DAS 5 JUNTAS
+        # ----------------------------------------------------------------------
+        print(f"\n{sub}")
+        print("[3] ATUADORES (kp, Torque Máx) E AMORTECIMENTO VISCOSO POR JUNTA (dof_damping)")
+        for idx_act in range(self.model.nu):
+            nome_act = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, idx_act) or f"act_{idx_act}"
+            dof_idx = 6 + idx_act
+
+            damp_nom = float(self.default_dof_damping[dof_idx])
+            damp_cur = float(self.model.dof_damping[dof_idx])
+            mult_damp = (damp_cur / damp_nom) if damp_nom > 1e-12 else 1.0
+
+            kp_nom = float(self.default_actuator_gainprm[idx_act, 0])
+            kp_cur = float(self.model.actuator_gainprm[idx_act, 0])
+            mult_kp = (kp_cur / kp_nom) if kp_nom > 1e-12 else 1.0
+
+            tau_max = float(self.model.actuator_forcerange[idx_act, 1])
+
+            print(
+                f"  {nome_act:<14s}: kp = {kp_cur:6.2f} ({mult_kp * 100.0:5.1f}%) | "
+                f"τ_máx = ±{tau_max:5.3f} N·m | "
+                f"Damping = {damp_cur:.4f} N·m·s/rad ({mult_damp * 100.0:5.1f}%)"
+            )
+
+        # ----------------------------------------------------------------------
+        # 4. COEFICIENTES AERODINÂMICOS E MASSA/INÉRCIA ADICIONADAS POR SUPERFÍCIE
+        # ----------------------------------------------------------------------
+        print(f"\n{sub}")
+        print("[4] AERODINÂMICA DE ELIPSOIDE POR SUPERFÍCIE (geom_fluid)")
+        for gid in self.aero_geom_ids:
+            nome_geom = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_GEOM, gid)
+            if not nome_geom:
+                bid_pai = int(self.model.geom_bodyid[gid])
+                nome_pai = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_BODY, bid_pai) or f"body_{bid_pai}"
+                nome_geom = f"{nome_pai}_geom_{gid}"
+
+            f_nom = self.default_geom_fluid[gid, 1:6]
+            f_cur = self.model.geom_fluid[gid, 1:6]
+            m_coef = _fator_seguro(f_cur, f_nom)
+
+            ma_nom = self.default_geom_fluid[gid, 6:9]
+            ma_cur = self.model.geom_fluid[gid, 6:9]
+            m_ma = _fator_seguro(ma_cur, ma_nom)
+
+            ia_nom = self.default_geom_fluid[gid, 9:12]
+            ia_cur = self.model.geom_fluid[gid, 9:12]
+            m_ia = _fator_seguro(ia_cur, ia_nom)
+
+            print(f"  Superfície: {nome_geom}")
+            print(
+                f"    Coef. Aero : CD_blunt={f_cur[0]:.3f} ({m_coef[0]*100:5.1f}%) | "
+                f"CD_slender={f_cur[1]:.3f} ({m_coef[1]*100:5.1f}%) | "
+                f"CD_ang={f_cur[2]:.3f} ({m_coef[2]*100:5.1f}%) | "
+                f"CK={f_cur[3]:.3f} ({m_coef[3]*100:5.1f}%) | "
+                f"CM={f_cur[4]:.3f} ({m_coef[4]*100:5.1f}%)"
+            )
+            print(
+                f"    Added Mass : m_A = [{ma_cur[0]:.4f}, {ma_cur[1]:.4f}, {ma_cur[2]:.4f}] kg "
+                f"(mult: [{m_ma[0]*100:5.1f}%, {m_ma[1]*100:5.1f}%, {m_ma[2]*100:5.1f}%])"
+            )
+            print(
+                f"    Added Iner.: I_A = [{ia_cur[0]:.2e}, {ia_cur[1]:.2e}, {ia_cur[2]:.2e}] kg·m² "
+                f"(mult: [{m_ia[0]*100:5.1f}%, {m_ia[1]*100:5.1f}%, {m_ia[2]*100:5.1f}%])"
+            )
+
+        # ----------------------------------------------------------------------
+        # 5. VIESES FIXOS DOS 13 SENSORES NO EPISÓDIO
+        # ----------------------------------------------------------------------
+        print(f"\n{sub}")
+        print("[5] VIESES SISTEMÁTICOS DOS SENSORES (BIASES FIXOS DO EPISÓDIO)")
+        att_deg = np.rad2deg(self.bias_att_rad)
+        pqr_deg = np.rad2deg(self.bias_pqr)
+        qj_deg = np.rad2deg(self.bias_qj)
+
+        print(
+            f"  Atitude (EKF)        : ΔRoll = {att_deg[0]:+.3f}° | ΔPitch = {att_deg[1]:+.3f}° | ΔYaw = {att_deg[2]:+.3f}°"
+        )
+        print(
+            f"  Giroscópio (p, q, r) : [{self.bias_pqr[0]:+.4f}, {self.bias_pqr[1]:+.4f}, {self.bias_pqr[2]:+.4f}] rad/s "
+            f"([{pqr_deg[0]:+.2f}, {pqr_deg[1]:+.2f}, {pqr_deg[2]:+.2f}] °/s)"
+        )
+        print(
+            f"  Juntas q1..q5 (bias) : [{', '.join(f'{v:+.4f}' for v in self.bias_qj)}] rad "
+            f"([{', '.join(f'{v:+.2f}°' for v in qj_deg)}])"
+        )
+        print(
+            f"  Tubo de Pitot        : Escala = {self.escala_pitot:.4f} ({self.escala_pitot * 100.0:5.1f}%) | "
+            f"Bias = {self.bias_pitot:+.4f} m/s"
+        )
+        print(f"{sep}\n")
 
     def _adicionar_capsula_rastro(self):
         """Adiciona 1 cápsula nova a cada 20ms a partir do slot 1 (preserva a seta do vento)."""
@@ -643,8 +846,8 @@ class OrnitoEnv(gym.Env):
         self.my_policy_action = np.copy(angular_action)
         self.ep_step += 1
 
-        # if (self.data.time - self.ultimo_tempo_comando) >= 3.0:
-        #     self._sortear_novo_comando(self.modo_comando)
+        if (self.data.time - self.ultimo_tempo_comando) >= 3.0:
+            self._sortear_novo_comando(self.modo_comando)
 
         # Avança o corredor 3D
         self.target_buffer.popleft()
@@ -682,8 +885,7 @@ class OrnitoEnv(gym.Env):
                 self._atualizar_seta_vento()
                 self.viewer.cam.lookat = self.data.body("torso").xpos
                 self.viewer.sync()
-                vel_video = 0.5
-                time.sleep(self.dt_sim / vel_video)
+                time.sleep(self.dt_sim / self.vel_video)
 
         obs = self._get_obs()
         reward = self._compute_reward(angular_action)
@@ -709,6 +911,10 @@ class OrnitoEnv(gym.Env):
 
     def reset(self, seed=None, options=None):
         self.ep_step = 0
+
+        if seed is None:
+            seed = int(np.random.default_rng().integers(0, 2**31 - 1))
+        self.last_seed = seed
 
         if self.enable_curriculo:
             self.set_curriculo()
@@ -777,6 +983,11 @@ class OrnitoEnv(gym.Env):
         q_init = self._euler_zyx_para_quat(roll_init, pitch_init, self.heading_angle)
         self.data.qpos[0:3] = pos_inicial
         self.data.qpos[3:7] = q_init
+
+        # Guarda condições iniciais do episódio para o relatório pós-voo
+        self.pos_inicial = pos_inicial.copy()
+        self.roll_init_deg = float(np.rad2deg(roll_init))
+        self.pitch_init_deg = float(np.rad2deg(pitch_init))
 
         # Velocidade inicial alinhada ao eixo longitudinal do lançamento
         mat_init = np.zeros(9, dtype=np.float64)

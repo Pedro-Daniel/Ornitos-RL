@@ -14,13 +14,14 @@ from ambienteOrnitos2 import OrnitoEnv, MAX_STEPS
 # ==============================================================================
 # CONFIGURAÇÕES DO ENSAIO EM LOTE PARALELO (NOMINAL / MULTIDIRECIONAL / SEM VENTO)
 # ==============================================================================
-# MODEL_PATH = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Random_1/PPO_Voo_Reto_Coreless_Random_1_7999680_steps.zip"
-MODEL_PATH = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Arfagem/PPO_Voo_Reto_Coreless_Arfagem_5999760_steps.zip"
+# MODEL_PATH = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Random_2/PPO_Voo_Reto_Coreless_Random_2_8000000_steps.zip"
+MODEL_PATH = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Peregrin/PPO_Voo_Reto_Peregrin_7899684_steps.zip"
+# MODEL_PATH = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Arfagem/PPO_Voo_Reto_Coreless_Arfagem_5999760_steps.zip"
 # MODEL_PATH = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Quinada/PPO_Voo_Reto_Coreless_Quinada_2899884_steps.zip"
 NUM_EPISODIOS = 100
 USAR_RUIDO_SENSORES = True  # False = nominal puro | True = nominal + ruído/bias nos sensores
-USAR_RANDOMIZACAO = True
-SEED_BASE = 42
+USAR_RANDOMIZACAO = False
+# SEED_BASE = 42
 N_ENVS = max(1, (os.cpu_count() or 4) - 2)  # Deixa 2 threads livres para o Windows
 
 

@@ -8,7 +8,7 @@ xml_path = "Modelos XML/Current_Model.xml"
 model = mujoco.MjModel.from_xml_path(xml_path)
 data = mujoco.MjData(model)
 
-JUNTA_IDX = 4          # 0=q1_flap_esq, 1=q2_pitch_esq, 2=q3_flap_dir, 3=q4_pitch_dir, 4=q5_tail
+JUNTA_IDX = 0          # 0=q1_flap_esq, 1=q2_pitch_esq, 2=q3_flap_dir, 3=q4_pitch_dir, 4=q5_tail
 
 # Se quiser testar diferentes sintonias de Kp, Damping e Armature sem editar o XML, descomente abaixo:
 
@@ -78,18 +78,14 @@ tempo_log = []
 target = []
 actual = []
 
-# Inicia já em -0.2 dos limites para que todos os degraus tenham a mesma excursão simétrica
-data.qpos[qpos_adr] = -amplitude * limites_rad[JUNTA_IDX]
-mujoco.mj_forward(model, data)
-
 with mujoco.viewer.launch_passive(model, data) as viewer:
     viewer.cam.lookat = data.body('torso').xpos
     viewer.cam.distance = 1.5
-    while viewer.is_running() and data.time <= 4.0:
+    while viewer.is_running() and data.time <= 1.0:
         step_start = time.time()
 
         # Onda quadrada de 0.5 Hz com amplitude de 20% do curso máximo
-        acao_quadrada = (1.0 if np.sin(2.0 * np.pi * 0.5 * data.time) >= 0 else -1.0) * amplitude
+        acao_quadrada = amplitude * np.sin(2.0 * np.pi * 7 * data.time)
         # acao_quadrada = 0
         cmd_rad = acao_quadrada * limites_rad[JUNTA_IDX]
         data.ctrl[JUNTA_IDX] = cmd_rad
@@ -110,8 +106,8 @@ with mujoco.viewer.launch_passive(model, data) as viewer:
 # Plotagem da Resposta ao Degrau
 plt.figure(figsize=(11, 5))
 plt.plot(tempo_log, target, label='Comando (Referência)', color='blue', lw=1.8, linestyle='--')
-plt.plot(tempo_log, actual, label=f'Resposta Real (ζ={zeta:.3f}, Mp={overshoot_teorico:.1f}%)', color='orange', lw=2.0)
-plt.title(f'Ensaio de Onda Quadrada — Junta q{JUNTA_IDX+1} (Kp={Kp}, Kv={Kv_act}, b={b_jnt}, J={J_total:.5f} kg·m²)')
+plt.plot(tempo_log, actual, label=f'Resposta do Atuador Simulada', color='orange', lw=2.0)
+plt.title(f'Ensaio de Onda Senoidal — Junta Asa Esquerda (Kp={Kp}, Kv={Kv_act}, b={b_jnt}, J={J_total:.5f} kg·m²)')
 plt.xlabel('Tempo (s)')
 plt.ylabel('Ângulo (rad)')
 plt.legend()

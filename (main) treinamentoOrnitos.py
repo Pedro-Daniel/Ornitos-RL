@@ -76,38 +76,38 @@ if __name__ == "__main__":
     os.makedirs(models_dir, exist_ok=True)
     os.makedirs(logdir, exist_ok=True)
 
-    NUM_STEPS = 8e6 # Total de steps para o treinamento
+    NUM_STEPS = 1.5e6 # Total de steps para o treinamento
 
-    LEARN_RATE = 3e-5
+    LEARN_RATE = 1e-4
 
 # --- ANOTAÇÕES DO EXPERIMENTO ---
     NOTAS_EXPERIMENTO = """
-    Objetivo: Voo reto com randomização de domínio para servos CORELESS.
+    Objetivo: Voo protocolar com XML Peregrino.
     Mudanças:
-    - Heading angle aleatório.
-    - Utilização de ruídos nos sensores.
-    - Treinamento continuado de PPO_Voo_Reto_Coreless_Arfagem_5999760_steps.
-    - Voo reto multidirecional.
+    - Heading angle aleatório. Voo protocolar com ruído e sem randomização.
     - Arquitetura de 540 entradas.
+    - XML construído para representar um falcão peregrino real baseado em fotos da internet. ME = 0.
     - Servos do XML ajustados conforme Matlab.
-    - Inputs da rede neural agora estão todos normalizados entre [-1.0 : 1.0]
-    - Removido cálculo de max_deltas. Agora a velocidade máxima é determinada pelo modelo do atuador.
-    - Retirado o filtro passa baixas de 7Hz.
+    - Inputs da rede neural agora normalizados entre [-1.0 : 1.0]
     - Quantidade de steps totais por episódio alterada para 1500 (conforme Cai et al).
-    - Learning rate abaixada para 3e-5.
+    - Área de morte retorna para 3 metros.
+    - Treinamento continuado de PPO_Voo_Reto_Peregrin_7899684_steps
     """
 
     # --- CHAVES DE CONTROLE DE TREINAMENTO ---
     CONTINUAR_TREINO = True  # True = Continua o treino de onde parou (na mesma pasta ou em outra), False = Inicia do zero 
     MESMA_PASTA = False  # False = Transfusão de consciência (zera os steps, nova pasta, mantém o cérebro)
 
-    NOME_BASE = "PPO_Voo_Reto_Coreless_Random" # Nome para a pasta nova, usada se CONTINUAR_TREINO = False.
-    NOME_RUN_ANTIGA = "PPO_Voo_Reto_Coreless_Arfagem" # Nome da pasta do modelo que eu quero continuar treinando (MESMA_PASTA = True) ou fazer a transfusão de consciência (MESMA_PASTA = False).
+    NOME_BASE = "PPO_Voo_Reto_Peregrin" # Nome para a pasta nova, usada se CONTINUAR_TREINO = False.
+    NOME_RUN_ANTIGA = "PPO_Voo_Reto_Peregrin" # Nome da pasta do modelo que eu quero continuar treinando (MESMA_PASTA = True) ou fazer a transfusão de consciência (MESMA_PASTA = False).
 
     # Usada apenas quando eu quiser fazer transfusão de consciência.
-    path_do_ultimo_checkpoint = f"{models_dir}/PPO_Voo_Reto_Coreless_Arfagem/PPO_Voo_Reto_Coreless_Arfagem_5999760_steps.zip"
+    path_do_ultimo_checkpoint = f"{models_dir}/PPO_Voo_Reto_Peregrin/PPO_Voo_Reto_Peregrin_7899684_steps.zip"
 
-    NUM_ENVS = 6
+    # NUM_ENVS = max(1, (os.cpu_count() or 4) - 2)  # Deixa 2 threads livres para o Windows
+
+    NUM_ENVS = max(1, (os.cpu_count() or 4) - 2)  # Deixa 2 threads livres para o Windows
+
 
     print(f"Iniciando treinamento com {NUM_ENVS} pássaros simultâneos. Agora vai!")
     env = SubprocVecEnv([criar_ambiente(NUM_STEPS) for _ in range(NUM_ENVS)])

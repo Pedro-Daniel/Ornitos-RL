@@ -12,7 +12,7 @@ from modoGuiado import ConfigModoGuiado, ModoGuiado
 from modoPilotoAuto import ConfigModoPilotoAuto, ModoPilotoAuto
 
 try:
-    from graficosOrnitos import TelemetriaOrnitos, handle_flight_plots
+    from graficosOrnitos2 import TelemetriaOrnitos, handle_flight_plots
     GRAFICOS_DISPONIVEIS = True
 except ImportError:
     GRAFICOS_DISPONIVEIS = False
@@ -77,7 +77,7 @@ class ConfigSimulador:
 
     # Telemetria e gráficos ao fechar
     freq_print_hz: float = 1.0
-    abrir_graficos_ao_sair: bool = False
+    abrir_graficos_ao_sair: bool = True
     flag_grafico: str = "action_4_actual"
 
     janela_pitch_efetivo_s: float = 1.0     # Janela temporal para cancelar o batimento (s)

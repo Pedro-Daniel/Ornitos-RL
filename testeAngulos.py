@@ -3,7 +3,7 @@ import mujoco.viewer
 import numpy as np
 import time
 
-xml_path = "Modelos XML/Current_Model.xml"
+xml_path = "Modelos XML/Peregrin_Model.xml"
 model = mujoco.MjModel.from_xml_path(xml_path)
 data = mujoco.MjData(model)
 

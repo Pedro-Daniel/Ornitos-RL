@@ -10,7 +10,7 @@ from pynput import keyboard
 # SEMPRE OPERAR COMENTANDO OS ATUADORES (ACTUATOR) NO ARQUIVO XML
 
 # Configurações de controle
-xml_path = "Modelos XML/Current_Model marginalmente estavel.xml"
+xml_path = "Modelos XML/Current_Model.xml"
 
 TAXA_MUDANCA = 1.0  # Velocidade da mudança da cauda (unidades por segundo)
 
@@ -78,17 +78,16 @@ def test_gliding(v_initial):
             ctrl_cauda = np.clip(ctrl_cauda, -1.0, 1.0)
             
             # Aplicar o comando
-            # data.ctrl[actuator_id] = ctrl_cauda
+            data.ctrl[4] = ctrl_cauda * np.deg2rad(40)
+
+            data.ctrl[1] = np.deg2rad(16)
+            data.ctrl[3] = np.deg2rad(16)
             
             mujoco.mj_step(model, data)
             
             mat = data.body('torso').xmat.reshape(3, 3)
             pitch = np.degrees(np.arcsin(np.clip(mat[2, 0], -1.0, 1.0)))
             write_to_file(f"{data.time:.4f};{pitch:.6f}")
-
-            if data.time % 0.1 < model.opt.timestep:
-                print(f"T: {data.time:.1f}s | Pitch: {pitch:.2f}°")
-                pass
             
             # Câmera de Perseguição
             viewer.cam.lookat = data.body('torso').xpos
