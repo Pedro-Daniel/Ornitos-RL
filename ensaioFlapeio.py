@@ -5,16 +5,16 @@ import time
 from pynput import keyboard
 
 # --- CONFIGURAÇÕES DO BATIMENTO (FLAPPING) ---
-FREQUENCIA = 3.0    # Hz (Batimentos por segundo) A máxima deve ser de 3.33Hz
-AMPLITUDE = 1.0     # Fração do range total da junta (0.0 a 1.0)
+FREQUENCIA = 5.0    # Hz (Batimentos por segundo) A máxima deve ser de 3.33Hz
+AMPLITUDE = 0.5     # Fração do range total da junta (0.0 a 1.0)
 TAXA_CAUDA = 0.5     # Velocidade de resposta da cauda
 
-xml_path = "Modelos XML/Current_Model.xml"
+xml_path = "Modelos XML/Peregrin_Model_ScotchYoke.xml"
 keys_pressed = set()
 # ctrl_cauda = 0.350 # Quase Trimado 2Hz
 # ctrl_cauda = 0.08 # Quase Trimado 3Hz
-ctrl_cauda = 0.0 # Quase Trimado 4.55Hz
-ctrl_pitch = 0.0
+ctrl_cauda = 0.1 # Quase Trimado 4.55Hz
+ctrl_pitch = np.deg2rad(0.0)
 
 limites_graus = np.array([50.0, 35.0, 50.0, 35.0, 40.0])
 limites_rad = np.deg2rad(limites_graus)
@@ -124,8 +124,8 @@ def test_flapping_flight(v_initial):
 
             if round(data.time * 1000) % 10 == 0:
                 # print(f"T: {data.time:.3f}s | Alt: {data.qpos[2]:.3f}m | Dist: {data.qpos[0]:.3f}m | VelX: {data.qvel[0]:.1f}m/s | Pitch: {pitch:.1f}° | Cntrl Cauda: {ctrl_cauda:.3f}")
-                # print(f"T: {data.time:.3f}s | Alt: {data.qpos[2]:.3f}m | Dist: {data.qpos[0]:.3f}m | VelX: {data.qvel[0]:.1f}m/s | VelZ: {data.qvel[2]:.1f}m/s | Pitch_Efetivo: {pitch_efetivo:.3f}°")
-                print(f"Pitch da asa: {data.ctrl[p_dir]}")
+                print(f"T: {data.time:.3f}s | Alt: {data.qpos[2]:.3f}m | Dist: {data.qpos[0]:.3f}m | VelX: {data.qvel[0]:.1f}m/s | VelZ: {data.qvel[2]:.1f}m/s | Pitch_Efetivo: {pitch_efetivo:.3f}°")
+                # print(f"Pitch da asa: {data.ctrl[p_dir]}")
                 # print(f"T: {data.time:.3f}s | Alt: {data.qpos[2]:.2f}m | Torque: {torque_asa:.3f}Nm | Vel_junta: {vel_asa:.3f}rad/s | Torque_max: {max_torque:.3f}Nm | Vel_max: {max_vel:.3f}rad/s | Cntrl Cauda: {ctrl_cauda:.3f}")
            
             viewer.cam.lookat = data.body('torso').xpos
@@ -135,4 +135,4 @@ def test_flapping_flight(v_initial):
             
             # time.sleep(max(0, model.opt.timestep - (time.time() - step_start)))
 
-test_flapping_flight(3.8)
+test_flapping_flight(5.0)

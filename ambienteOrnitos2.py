@@ -1,6 +1,6 @@
 import time
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import numpy as np
 import mujoco
 import mujoco.viewer
@@ -13,40 +13,64 @@ from gymnasium import spaces
 # ==============================================================================
 XML_PATH = "Modelos XML/Peregrin_Model.xml"
 
-PARAM_RANDOMIZATION = False  # Estágio 2: Física, aerodinâmica, vento e lançamento
-SENSOR_NOISE = True          # Estágio 3: Bias por episódio + ruído gaussiano nos 13 sensores
-NORMALIZAR_OBS = True        # SEMPRE TRUE - Normalização por constantes fixas (portável para C/ESP32)
+MODO_COMANDO = "protocolar"        # "aleatorio" (treino geral) | "protocolar" (rampas fixas)
+PARAM_RANDOMIZATION = False        # Estágio 2: Física, aerodinâmica e vento 3D
+LAUNCH_RANDOMIZATION = True        # Posição (esfera 25 cm), roll/pitch e velocidades iniciais
+SENSOR_NOISE = True                # Estágio 3: Bias por episódio + ruído gaussiano nos 13 sensores
+NORMALIZAR_OBS = True              # SEMPRE TRUE - Normalização por constantes fixas (portável para C/ESP32)
 
-VISUALIZAR_VENTO = True      # Exibe seta 2m acima da aeronave se houver vento (1.0 m/s = 1.0 m)
+HABILITAR_ARFAGEM_GUINADA = True  # False = mantém voo reto; True = ativa transições em step()
+
+VISUALIZAR_VENTO = True            # Exibe seta 1m acima da aeronave se houver vento (1.0 m/s = 1.0 m)
 
 MAX_STEPS = 1500
+
 
 # ==============================================================================
 # CONFIGURAÇÕES SEM NÚMEROS MÁGICOS (DATACLASSES)
 # ==============================================================================
 @dataclass(frozen=True)
+class ConfigLancamento:
+    # Posição inicial aleatória uniforme no volume de uma esfera centrada em [0, 0, z_inicial_nominal]
+    raio_pos_inicial_m: float = 0.25
+
+    # Velocidade alvo por episódio (m/s) — faixa sustentável para o Peregrin_Model_4.xml
+    vel_target_base: float = 6.25
+    faixa_vel_target_m_s: tuple = (4.8, 6.25)
+
+    # Velocidade inicial como múltiplo de vel_target, com limites absolutos de segurança (m/s)
+    faixa_vel_inicial_mult: tuple = (0.75, 1.15)
+    vel_inicial_min_m_s: float = 4.0
+    vel_inicial_max_m_s: float = 8.0
+    tempo_rampa_vel_s: float = 2.0
+
+    # Atitude inicial de lançamento (graus)
+    roll_inicial_max_deg: float = 15.0
+    pitch_inicial_min_deg: float = 15.0  # Negativo no quatérnion => nariz para cima (+15°)
+    pitch_inicial_max_deg: float = 2.0   # Positivo no quatérnion => nariz para baixo (-2°)
+
+    # Comandos de arfagem/guinada (usados quando HABILITAR_ARFAGEM_GUINADA = True)
+    intervalo_comando_s: float = 3.0
+    tempo_transicao_protocolar_s: float = 2.0
+    faixa_gamma_protocolar_deg: tuple = (-25.0, 15.0)  # Ex.: (-25.0, 10.0) para faixa mais conservadora
+
+
+@dataclass(frozen=True)
 class ConfigRandomizacao:
-    # Tabela III de Cai et al. adaptada ao Current_Model.xml
-    faixa_damping: tuple = (0.9, 1.1)          # Multiplicador em dof_damping[6:11]
-    faixa_atuador: tuple = (0.9, 1.1)          # Multiplicador em kp e forcerange (queda de bateria)
-    faixa_massa_inercia: tuple = (0.9, 1.1)    # Multiplicador em body_mass e body_inertia
-    faixa_com_m: tuple = (-0.03, 0.03)         # Deslocamento de CoM (±3 cm)
-    faixa_com_m_ajuste: tuple = (-0.005, 0.005)  # Deslocamento lateral da calda e offset entre asas (±5 mm)
-    faixa_coef_aero: tuple = (0.7, 1.3)        # Multiplicador nos 5 fluidcoef (geom_fluid[:, 1:6])
-    faixa_massa_adicionada: tuple = (0.9, 1.1) # Multiplicador em m_A e I_A (geom_fluid[:, 6:12])
+    # Tabela III de Cai et al. adaptada ao modelo
+    faixa_damping: tuple = (0.9, 1.1)            # Multiplicador em dof_damping[6:11]
+    faixa_atuador: tuple = (0.9, 1.1)            # Multiplicador em kp e forcerange (queda de bateria)
+    faixa_massa_inercia: tuple = (0.9, 1.1)      # Multiplicador em body_mass e body_inertia
+    faixa_com_m: tuple = (-0.03, 0.03)           # Deslocamento de CoM (±3 cm)
+    faixa_com_m_ajuste: tuple = (-0.005, 0.005)  # Ajuste fino assimétrico entre asas (±5 mm)
+    faixa_coef_aero: tuple = (0.7, 1.3)          # Multiplicador nos 5 fluidcoef (geom_fluid[:, 1:6])
+    faixa_massa_adicionada: tuple = (0.9, 1.1)   # Multiplicador em m_A e I_A (geom_fluid[:, 6:12])
 
     # Vento constante por episódio no referencial global (m/s)
     vento_x_max: float = 0.25
     vento_y_max: float = 0.25
     vento_z_max: float = 0.4
-    vento_z_min: float = 0.2 #(negativo)
-
-    # Condições iniciais de lançamento
-    raio_pos_inicial_m: float = 0.25
-    faixa_vel_inicial_mult: tuple = (0.65, 1.35)
-    roll_inicial_max_deg: float = 15.0
-    pitch_inicial_min_deg: float = 15.0 #(negativo porque pitch é invertido)
-    pitch_inicial_max_deg: float = 2.0
+    vento_z_min: float = 0.2  # (negativo)
 
     # Corpos principais que recebem perturbação de CoM (4 elipsoides de Cai et al.)
     corpos_com_principais: tuple = ("torso", "asa_esq", "asa_dir", "cauda")
@@ -76,10 +100,10 @@ class ConfigRuidoSensores:
 @dataclass(frozen=True)
 class ConfigNormalizacao:
     # Constantes fixas (replicar exatamente estes mesmos valores no firmware em C)
-    escala_pqr: float = 5.0        # rad/s -> ~[-1, 1] em voo nominal
-    offset_pitot: float = 3.8      # m/s   -> cruzeiro centralizado em 0.0
-    escala_pitot: float = 4.0      # m/s   -> [0, 7.8] m/s mapeado em ~[-0.95, +1.0]
-    escala_pos_futura: float = 3.0 # m     -> horizonte de 30 passos + raio de 3m em ~[-1, 1.8]
+    escala_pqr: float = 5.0         # rad/s -> ~[-1, 1] em voo nominal
+    offset_pitot: float = 6.25      # m/s   -> cruzeiro centralizado em 0.0
+    escala_pitot: float = 4.0       # m/s   -> [0, 7.8] m/s mapeado em ~[-0.95, +1.0]
+    escala_pos_futura: float = 3.0  # m     -> horizonte de 30 passos + raio de 3m em ~[-1, 1.8]
 
 
 # ==============================================================================
@@ -89,12 +113,15 @@ class OrnitoEnv(gym.Env):
     def __init__(
         self,
         num_steps=MAX_STEPS,
-        modo_comando="aleatorio",
+        modo_comando=MODO_COMANDO,
+        launch_randomization=LAUNCH_RANDOMIZATION,
+        habilitar_arfagem_guinada=HABILITAR_ARFAGEM_GUINADA,
         param_randomization=PARAM_RANDOMIZATION,
         sensor_noise=SENSOR_NOISE,
         normalizar_obs=NORMALIZAR_OBS,
         xml_path=XML_PATH,
         visualizar_vento=VISUALIZAR_VENTO,
+        cfg_lanc: ConfigLancamento = None,
         cfg_rand: ConfigRandomizacao = None,
         cfg_ruido: ConfigRuidoSensores = None,
         cfg_norm: ConfigNormalizacao = None,
@@ -104,16 +131,18 @@ class OrnitoEnv(gym.Env):
         self.data = mujoco.MjData(self.model)
 
         self.num_steps = num_steps
-        # "aleatorio" para o treinamento da IA | "protocolar" para testes visuais padronizados
+        # "aleatorio" para o treinamento da IA | "protocolar" para rampas/testes padronizados
         self.modo_comando = modo_comando
-        self.modo_comando = "protocolar"
 
         # Chaves de configuração de estágio
+        self.launch_randomization = bool(launch_randomization)
+        self.habilitar_arfagem_guinada = bool(habilitar_arfagem_guinada)
         self.param_randomization = bool(param_randomization)
         self.sensor_noise = bool(sensor_noise)
         self.normalizar_obs = bool(normalizar_obs)
         self.visualizar_vento = bool(visualizar_vento)
 
+        self.cfg_lanc = cfg_lanc if cfg_lanc is not None else ConfigLancamento()
         self.cfg_rand = cfg_rand if cfg_rand is not None else ConfigRandomizacao()
         self.cfg_ruido = cfg_ruido if cfg_ruido is not None else ConfigRuidoSensores()
         self.cfg_norm = cfg_norm if cfg_norm is not None else ConfigNormalizacao()
@@ -134,8 +163,8 @@ class OrnitoEnv(gym.Env):
         self.heading_angle = 0.0
 
         # Filtro e Frequências
-        self.dt_ia = 0.02 # -> 50Hz
-        self.dt_sim = self.model.opt.timestep  # 0.002s -> 500Hz
+        self.dt_ia = 0.02  # -> 50 Hz
+        self.dt_sim = self.model.opt.timestep  # 0.002 s -> 500 Hz
         self.passos_de_fisica_por_ia = int(round(self.dt_ia / self.dt_sim))  # 10 passos
 
         self.last_policy_action = np.zeros(5, dtype=np.float64)
@@ -154,8 +183,10 @@ class OrnitoEnv(gym.Env):
         self.render_mode = False
         self.viewer = None
 
-        self.vel_target = 6.25 #3.8!!!
-        self.vel_inicial = self.vel_target
+        # Valores iniciais nominais (re-sorteados a cada reset() quando launch_randomization=True)
+        self.vel_target_base = float(self.cfg_lanc.vel_target_base)
+        self.vel_target = self.vel_target_base
+        self.vel_inicial = self.vel_target_base
         self.z_inicial_nominal = 50.0
         self.lim_area = 3.0
 
@@ -175,7 +206,7 @@ class OrnitoEnv(gym.Env):
         self.target_gamma = 0.0
         self.vel_dinamica_target = self.vel_target
 
-        self.tempo_rampa_vel = 3.0   # Tempo (s) para as esferas irem de vel_inicial até vel_target
+        self.tempo_rampa_vel = float(self.cfg_lanc.tempo_rampa_vel_s)
         self.gerador_step = 0
 
         self.lim_fut = 30
@@ -186,7 +217,9 @@ class OrnitoEnv(gym.Env):
         self.amplitude_rad = np.deg2rad(np.array([100.0, 70.0, 100.0, 70.0, 80.0], dtype=np.float64))
         self.semiamplitude_rad = self.amplitude_rad / 2.0
 
-        self.vel_video = 0.5 # Velocidade de reprodução do vídeo (1.0 = tempo real, 3.0 = 3x mais rápido)
+        self.vel_video = 1.0  # Velocidade de reprodução do vídeo (1.0 = tempo real, 3.0 = 3x mais rápido)
+
+        self.initial_gamma_rand = 0.0
 
         # Guarda os parâmetros físicos nominais para restauração limpa a cada reset()
         self._salvar_parametros_nominais()
@@ -214,7 +247,7 @@ class OrnitoEnv(gym.Env):
             if self.model.body_mocapid[bid] == -1
         ]
 
-        # Corpos principais que recebem deslocamento de CoM (±5 cm)
+        # Corpos principais que recebem deslocamento de CoM (±3 cm)
         self.com_body_ids = []
         for nome in self.cfg_rand.corpos_com_principais:
             bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, nome)
@@ -248,7 +281,6 @@ class OrnitoEnv(gym.Env):
         fatores_damp = rng.uniform(cfg.faixa_damping[0], cfg.faixa_damping[1], size=5)
         self.model.dof_damping[6:11] = self.default_dof_damping[6:11] * fatores_damp
 
-
         # 2. Ganho (kp) e limite de torque: multiplicador ÚNICO global (queda de bateria)
         fator_atuador = float(rng.uniform(cfg.faixa_atuador[0], cfg.faixa_atuador[1]))
         self.model.actuator_gainprm[:, 0] = self.default_actuator_gainprm[:, 0] * fator_atuador
@@ -264,9 +296,9 @@ class OrnitoEnv(gym.Env):
             self.model.body_inertia[bid] = self.default_body_inertia[bid] * fator_m
 
         # 4. Posição do Centro de Massa (CoM)
-        # Sorteia deslocamento simétrico para o par de asas + ajuste longitudinal (±5 mm) entre elas
+        # Sorteia deslocamento simétrico para o par de asas + ajuste assimétrico (±5 mm)
         pos_asa_base = rng.uniform(cfg.faixa_com_m[0], cfg.faixa_com_m[1], size=3)
-        
+
         for bid in self.com_body_ids:
             nome_corpo = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_BODY, bid)
             ajuste_asas = rng.uniform(cfg.faixa_com_m_ajuste[0], cfg.faixa_com_m_ajuste[1], size=3)
@@ -276,7 +308,7 @@ class OrnitoEnv(gym.Env):
                 delta_com = pos_asa_base + ajuste_asas
 
             elif nome_corpo == "asa_dir":
-                # Asa Direita: espelhada em Y (-pos_asa_base) e ajuste longitudinal oposto (+ajuste_x_asas)
+                # Asa Direita: espelhada em Y (-pos_asa_base) + ajuste assimétrico
                 delta_com = np.array([
                     pos_asa_base[0] + ajuste_asas[0],
                     -pos_asa_base[1] + ajuste_asas[1],
@@ -310,6 +342,16 @@ class OrnitoEnv(gym.Env):
             rng.uniform(-cfg.vento_y_max, cfg.vento_y_max),
             rng.uniform(-cfg.vento_z_min, cfg.vento_z_max),
         ], dtype=np.float64)
+
+    def _sortear_posicao_esfera(self, centro: np.ndarray, raio_max: float) -> np.ndarray:
+        """Sorteia ponto uniformemente distribuído no volume de uma esfera de raio raio_max."""
+        rng = self.np_random
+        dir_esfera = rng.normal(0.0, 1.0, size=3)
+        norma_dir = float(np.linalg.norm(dir_esfera))
+        if norma_dir > 1e-12:
+            dir_esfera /= norma_dir
+        raio = raio_max * (rng.random() ** (1.0 / 3.0))
+        return centro + raio * dir_esfera
 
     def _zerar_biases_sensores(self):
         self.bias_att_rad = np.zeros(3, dtype=np.float64)
@@ -449,7 +491,12 @@ class OrnitoEnv(gym.Env):
         print(f"DIAGNÓSTICO DO EPISÓDIO | Seed: {getattr(self, 'last_seed', 'N/A')}")
         print(
             f"Passos executados: {self.ep_step}/{MAX_STEPS} ({self.data.time:.2f} s) | "
-            f"Domain Rand: {self.param_randomization} | Sensor Noise: {self.sensor_noise}"
+            f"Launch Rand: {self.launch_randomization} | "
+            f"Arfagem/Guinada: {self.habilitar_arfagem_guinada}"
+        )
+        print(
+            f"Modo: {self.modo_comando} | Domain Rand: {self.param_randomization} | "
+            f"Sensor Noise: {self.sensor_noise}"
         )
         print(sep)
 
@@ -459,6 +506,7 @@ class OrnitoEnv(gym.Env):
         pos_nom = np.array([0.0, 0.0, self.z_inicial_nominal])
         pos_ini = getattr(self, "pos_inicial", pos_nom)
         delta_pos_cm = (pos_ini - pos_nom) * 100.0
+        dist_esfera_cm = float(np.linalg.norm(delta_pos_cm))
         mult_vel = self.vel_inicial / max(self.vel_target, 1e-9)
 
         vento = self.model.opt.wind
@@ -467,10 +515,14 @@ class OrnitoEnv(gym.Env):
         print("[1] LANÇAMENTO E VENTO 3D GLOBAL")
         print(
             f"  Posição Inicial (m)  : [{pos_ini[0]:+.3f}, {pos_ini[1]:+.3f}, {pos_ini[2]:+.3f}] "
-            f"(Δ = [{delta_pos_cm[0]:+.2f}, {delta_pos_cm[1]:+.2f}, {delta_pos_cm[2]:+.2f}] cm)"
+            f"(Δ = [{delta_pos_cm[0]:+.2f}, {delta_pos_cm[1]:+.2f}, {delta_pos_cm[2]:+.2f}] cm | r = {dist_esfera_cm:.2f} cm)"
         )
         print(
-            f"  Velocidade Inicial   : {self.vel_inicial:.3f} m/s ({mult_vel * 100.0:5.1f}% de {self.vel_target:.2f} m/s)"
+            f"  Velocidade Alvo      : {self.vel_target:.3f} m/s (Base: {self.vel_target_base:.2f} m/s) | "
+            f"Gamma Protocolar: {self.initial_gamma_rand:+.2f}°"
+        )
+        print(
+            f"  Velocidade Inicial   : {self.vel_inicial:.3f} m/s ({mult_vel * 100.0:5.1f}% de vel_target)"
         )
         print(
             f"  Atitude Inicial (°)  : Roll = {getattr(self, 'roll_init_deg', 0.0):+6.2f}° | "
@@ -689,6 +741,14 @@ class OrnitoEnv(gym.Env):
         elif not mode:
             self.viewer = None
 
+    def _obter_cronograma_protocolar(self):
+        return [
+            (self.cfg_lanc.tempo_transicao_protocolar_s, self.initial_gamma_rand, 0.0),
+            # (6.0, 0.0, 5.0),
+            # (9.0, 0.0, 0.0),
+            # (12.0, 2.0, 10.0),
+        ]
+
     def _sortear_novo_comando(self, flag=None):
         if flag is None:
             flag = self.modo_comando
@@ -696,12 +756,7 @@ class OrnitoEnv(gym.Env):
         self.ultimo_tempo_comando = self.data.time
 
         if flag == "protocolar":
-            cronograma = [
-                (6.0, 5.0, 0.0),
-                (12.0, 0.0, 5.0),
-                (18.0, 0.0, 0.0),
-                (24.0, 2.0, 10.0)
-            ]
+            cronograma = self._obter_cronograma_protocolar()
 
             novo_pitch_deg = 0.0
             novo_yaw_rate_deg = 0.0
@@ -735,10 +790,11 @@ class OrnitoEnv(gym.Env):
                     self.target_yaw_rate + limite_delta_yaw,
                 )
 
-        if self.target_gamma < 0:
-            fator_gravidade = 1.0 - (0.45 * np.sin(self.target_gamma))
+        self.target_gamma = np.deg2rad(8.0)
+        if self.target_gamma > 0:
+            fator_gravidade = 1.0 - (0.85 * np.sin(self.target_gamma))
         else:
-            fator_gravidade = 1.0
+            fator_gravidade = 1.0 
 
         self.vel_dinamica_target = self.vel_target * fator_gravidade
 
@@ -846,15 +902,24 @@ class OrnitoEnv(gym.Env):
         self.my_policy_action = np.copy(angular_action)
         self.ep_step += 1
 
-        if (self.data.time - self.ultimo_tempo_comando) >= 3.0:
-            self._sortear_novo_comando(self.modo_comando)
+        # Transições de arfagem e guinada controladas pela chave habilitar_arfagem_guinada
+        if self.habilitar_arfagem_guinada:
+            if self.modo_comando == "protocolar":
+                cronograma = self._obter_cronograma_protocolar()
+                if any(
+                    self.ultimo_tempo_comando < t_trans <= self.data.time
+                    for t_trans, _, _ in cronograma
+                ):
+                    self._sortear_novo_comando("protocolar")
+            elif (self.data.time - self.ultimo_tempo_comando) >= self.cfg_lanc.intervalo_comando_s:
+                self._sortear_novo_comando(self.modo_comando)
 
         # Avança o corredor 3D
         self.target_buffer.popleft()
         self._avancar_gerador_alvo()
         self.target_buffer.append(np.copy(self.pos_alvo_gerador))
 
-        # Loop da Física (500Hz)
+        # Loop da Física (500 Hz)
         for _ in range(self.passos_de_fisica_por_ia):
             potencia_mecanica = np.sum(np.abs(self.data.qfrc_actuator[6:11] * self.data.qvel[6:11]))
             potencia_eletrica = (potencia_mecanica / 0.50) + 0.8
@@ -880,7 +945,7 @@ class OrnitoEnv(gym.Env):
                 obs_segura = np.zeros(self.observation_space.shape, dtype=np.float32)
                 return obs_segura, -100.0, True, False, {}
 
-            #Configura a visualização
+            # Configura a visualização
             if self.render_mode and self.viewer is not None and self.viewer.is_running():
                 self._atualizar_seta_vento()
                 self.viewer.cam.lookat = self.data.body("torso").xpos
@@ -898,14 +963,16 @@ class OrnitoEnv(gym.Env):
         dist = np.linalg.norm(self.data.qpos[:3] - self.target_buffer[0])
 
         terminated = bool(dist > self.lim_area or morte_orientacao)
-        # terminated = False
         if terminated:
             reward -= 30.0
 
         truncated = bool(self.ep_step >= MAX_STEPS)
         if truncated:
             print("Episódio concluído com sucesso!")
-            reward += MAX_STEPS/100.0
+            reward += MAX_STEPS / 100.0
+
+        # if truncated or terminated:
+        #     self.imprimir_diagnostico_episodio()
 
         return obs, reward, terminated, truncated, {}
 
@@ -921,14 +988,13 @@ class OrnitoEnv(gym.Env):
 
         super().reset(seed=seed)
         rng = self.np_random
+        cfg_lanc = self.cfg_lanc
 
         # 1. Restauração nominal + Randomização de Domínio (antes de mj_setConst e mj_resetData)
         self._restaurar_parametros_nominais()
         if self.param_randomization:
             self._aplicar_randomizacao_dominio()
 
-        #guloso
-        
         mujoco.mj_setConst(self.model, self.data)
         mujoco.mj_resetData(self.model, self.data)
 
@@ -953,32 +1019,35 @@ class OrnitoEnv(gym.Env):
         self.target_heading = self.heading_angle
         self.target_yaw_rate = 0.0
         self.target_gamma = 0.0
-        self.vel_dinamica_target = self.vel_target
 
-        # 4. Condições iniciais de lançamento (posição, atitude e velocidade)
+        # 4. Condições iniciais de lançamento (esfera de 25 cm, velocidades e roll/pitch)
         pos_nominal = np.array([0.0, 0.0, self.z_inicial_nominal], dtype=np.float64)
-        if self.param_randomization:
-            cfg = self.cfg_rand
-            # Posição uniforme no volume de uma esfera de raio 0,25 m
-            dir_esfera = rng.normal(0.0, 1.0, size=3)
-            norma_dir = np.linalg.norm(dir_esfera)
-            if norma_dir > 1e-12:
-                dir_esfera /= norma_dir
-            raio = cfg.raio_pos_inicial_m * (rng.random() ** (1.0 / 3.0))
-            pos_inicial = pos_nominal + raio * dir_esfera
+        if self.launch_randomization:
+            # Posição uniforme no volume da esfera de raio cfg_lanc.raio_pos_inicial_m (0,25 m)
+            pos_inicial = self._sortear_posicao_esfera(pos_nominal, cfg_lanc.raio_pos_inicial_m)
 
-            # Velocidade inicial em [1/3, 5/3] * vel_target
-            mult_v = rng.uniform(cfg.faixa_vel_inicial_mult[0], cfg.faixa_vel_inicial_mult[1])
-            self.vel_inicial = self.vel_target * mult_v
+            # Velocidade alvo na faixa sustentável e velocidade inicial como múltiplo limitado
+            self.vel_target = float(
+                rng.uniform(cfg_lanc.faixa_vel_target_m_s[0], cfg_lanc.faixa_vel_target_m_s[1])
+            )
+            mult_v = float(
+                rng.uniform(cfg_lanc.faixa_vel_inicial_mult[0], cfg_lanc.faixa_vel_inicial_mult[1])
+            )
+            self.vel_inicial = float(
+                np.clip(self.vel_target * mult_v, cfg_lanc.vel_inicial_min_m_s, cfg_lanc.vel_inicial_max_m_s)
+            )
 
-            # Atitude inicial: roll e pitch em ±10° compostos com heading_angle
-            roll_init = np.deg2rad(rng.uniform(-cfg.roll_inicial_max_deg, cfg.roll_inicial_max_deg))
-            pitch_init = np.deg2rad(rng.uniform(-cfg.pitch_inicial_min_deg, cfg.pitch_inicial_max_deg))
+            # Atitude inicial: roll em ±15° e pitch entre -15° (+15° nariz acima) e +2° (-2° abaixo)
+            roll_init = np.deg2rad(rng.uniform(-cfg_lanc.roll_inicial_max_deg, cfg_lanc.roll_inicial_max_deg))
+            pitch_init = np.deg2rad(rng.uniform(-cfg_lanc.pitch_inicial_min_deg, cfg_lanc.pitch_inicial_max_deg))
         else:
             pos_inicial = pos_nominal.copy()
-            self.vel_inicial = self.vel_target
+            self.vel_target = self.vel_target_base
+            self.vel_inicial = self.vel_target_base
             roll_init = 0.0
             pitch_init = 0.0
+
+        self.vel_dinamica_target = self.vel_target
 
         q_init = self._euler_zyx_para_quat(roll_init, pitch_init, self.heading_angle)
         self.data.qpos[0:3] = pos_inicial
@@ -988,6 +1057,11 @@ class OrnitoEnv(gym.Env):
         self.pos_inicial = pos_inicial.copy()
         self.roll_init_deg = float(np.rad2deg(roll_init))
         self.pitch_init_deg = float(np.rad2deg(pitch_init))
+
+        # Sorteia o ângulo protocolar do episódio (aplicado apenas se habilitar_arfagem_guinada=True)
+        self.initial_gamma_rand = float(
+            rng.uniform(cfg_lanc.faixa_gamma_protocolar_deg[0], cfg_lanc.faixa_gamma_protocolar_deg[1])
+        )
 
         # Velocidade inicial alinhada ao eixo longitudinal do lançamento
         mat_init = np.zeros(9, dtype=np.float64)

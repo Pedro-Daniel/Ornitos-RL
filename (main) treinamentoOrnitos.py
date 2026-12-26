@@ -76,22 +76,25 @@ if __name__ == "__main__":
     os.makedirs(models_dir, exist_ok=True)
     os.makedirs(logdir, exist_ok=True)
 
-    NUM_STEPS = 1.5e6 # Total de steps para o treinamento
+    NUM_STEPS = 4e6 # Total de steps para o treinamento
 
-    LEARN_RATE = 1e-4
+    LEARN_RATE = 5e-5
 
 # --- ANOTAÇÕES DO EXPERIMENTO ---
     NOTAS_EXPERIMENTO = """
-    Objetivo: Voo protocolar com XML Peregrino.
+    Objetivo: Voo arfado multidirecional e lançamento aleatório com XML Peregrino.
     Mudanças:
-    - Heading angle aleatório. Voo protocolar com ruído e sem randomização.
+    - Alterações na configuração da velocidade inicial das esferas. Agora vel_target altera uniformemente dado um intervalo.
+    - Alterações na configuração da velocidade inicial do pássaro. Agora vel_init altera uniformemente dada um intervalo.
+    - Uma rampa linear de 2 segundos aumenta a velocidade das esferas de vel_init para vel_target.
+    - Voo com ruído de sensores e sem randomização.
     - Arquitetura de 540 entradas.
     - XML construído para representar um falcão peregrino real baseado em fotos da internet. ME = 0.
     - Servos do XML ajustados conforme Matlab.
     - Inputs da rede neural agora normalizados entre [-1.0 : 1.0]
     - Quantidade de steps totais por episódio alterada para 1500 (conforme Cai et al).
     - Área de morte retorna para 3 metros.
-    - Treinamento continuado de PPO_Voo_Reto_Peregrin_7899684_steps
+    - Treinamento continuado de PPO_Voo_Reto_Peregrin_2_6500000_steps.
     """
 
     # --- CHAVES DE CONTROLE DE TREINAMENTO ---
@@ -102,7 +105,7 @@ if __name__ == "__main__":
     NOME_RUN_ANTIGA = "PPO_Voo_Reto_Peregrin" # Nome da pasta do modelo que eu quero continuar treinando (MESMA_PASTA = True) ou fazer a transfusão de consciência (MESMA_PASTA = False).
 
     # Usada apenas quando eu quiser fazer transfusão de consciência.
-    path_do_ultimo_checkpoint = f"{models_dir}/PPO_Voo_Reto_Peregrin/PPO_Voo_Reto_Peregrin_7899684_steps.zip"
+    path_do_ultimo_checkpoint = f"{models_dir}/PPO_Voo_Reto_Peregrin_2/PPO_Voo_Reto_Peregrin_2_6500000_steps.zip"
 
     # NUM_ENVS = max(1, (os.cpu_count() or 4) - 2)  # Deixa 2 threads livres para o Windows
 
