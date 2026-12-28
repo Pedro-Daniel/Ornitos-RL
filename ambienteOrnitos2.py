@@ -975,7 +975,9 @@ class OrnitoEnv(gym.Env):
         pitch = np.arcsin(np.clip(mat[2, 0], -1.0, 1.0))
         roll = np.arctan2(mat[2, 1], mat[2, 2])
 
-        morte_orientacao = abs(pitch) > (np.pi / 2.0) or abs(roll) > (np.pi / 2.0)
+        if self.data.time <= 13.0:
+            morte_orientacao = abs(pitch) > (np.pi / 2.0) or abs(roll) > (np.pi / 2.0)
+        
         dist = np.linalg.norm(self.data.qpos[:3] - self.target_buffer[0])
 
         terminated = bool(dist > self.lim_area or morte_orientacao)
