@@ -11,7 +11,7 @@ from gymnasium import spaces
 # ==============================================================================
 # CHAVES GLOBAIS PADRÃO (PODEM SER SOBRESCRITAS VIA ARGUMENTOS NO __init__)
 # ==============================================================================
-XML_PATH = "Modelos XML/Peregrin_Model.xml"
+XML_PATH = "Modelos XML/Peregrin_Model_ScotchYoke.xml"
 
 MODO_COMANDO = "protocolar"        # "aleatorio" (treino geral) | "protocolar" (rampas fixas)
 PARAM_RANDOMIZATION = False        # Estágio 2: Física, aerodinâmica e vento 3D
@@ -220,6 +220,16 @@ class OrnitoEnv(gym.Env):
         self.vel_video = 1.0  # Velocidade de reprodução do vídeo (1.0 = tempo real, 3.0 = 3x mais rápido)
 
         self.initial_gamma_rand = 0.0
+
+        # Velocidade máxima das manivelas no Scotch Yoke (31.416 rad/s = 5.0 Hz)
+        self.omega_max_crank = 31.416
+
+        # Mapeamento dinâmico: atuador -> índice DOF em qvel/qfrc_actuator
+        # No Peregrin_Model_ScotchYoke.xml resulta em [11, 7, 14, 9, 10]
+        self.act_dof_ids = np.array([
+            int(self.model.jnt_dofadr[self.model.actuator_trnid[i, 0]])
+            for i in range(self.model.nu)
+        ], dtype=int)
 
         # Guarda os parâmetros físicos nominais para restauração limpa a cada reset()
         self._salvar_parametros_nominais()
@@ -743,7 +753,8 @@ class OrnitoEnv(gym.Env):
 
     def _obter_cronograma_protocolar(self):
         return [
-            (self.cfg_lanc.tempo_transicao_protocolar_s, self.initial_gamma_rand, 0.0),
+            # (self.cfg_lanc.tempo_transicao_protocolar_s, self.initial_gamma_rand, 0.0),
+            (15.0, 35.0, 0.0),
             # (6.0, 0.0, 5.0),
             # (9.0, 0.0, 0.0),
             # (12.0, 2.0, 10.0),
@@ -790,9 +801,8 @@ class OrnitoEnv(gym.Env):
                     self.target_yaw_rate + limite_delta_yaw,
                 )
 
-        self.target_gamma = np.deg2rad(8.0)
         if self.target_gamma > 0:
-            fator_gravidade = 1.0 - (0.85 * np.sin(self.target_gamma))
+            fator_gravidade = 1.0 - (0.45 * np.sin(self.target_gamma))
         else:
             fator_gravidade = 1.0 
 
@@ -921,14 +931,20 @@ class OrnitoEnv(gym.Env):
 
         # Loop da Física (500 Hz)
         for _ in range(self.passos_de_fisica_por_ia):
-            potencia_mecanica = np.sum(np.abs(self.data.qfrc_actuator[6:11] * self.data.qvel[6:11]))
+            potencia_mecanica = np.sum(np.abs(self.data.qfrc_actuator[self.act_dof_ids] * self.data.qvel[self.act_dof_ids]))
             potencia_eletrica = (potencia_mecanica / 0.50) + 0.8
             self.energia_bateria -= potencia_eletrica * self.dt_sim
 
             if self.energia_bateria > 0:
-                self.data.ctrl[:] = angular_action * self.semiamplitude_rad
+                # Escala unidirecional [-1, 1] -> [0, 31.416] rad/s nas 2 manivelas (ESCs)
+                self.data.ctrl[0] = 0.5 * (angular_action[0] + 1.0) * self.omega_max_crank
+                self.data.ctrl[2] = 0.5 * (angular_action[2] + 1.0) * self.omega_max_crank
+                # Servos de pitch das asas e cauda continuam por posição (rad)
+                self.data.ctrl[1] = angular_action[1] * self.semiamplitude_rad[1]
+                self.data.ctrl[3] = angular_action[3] * self.semiamplitude_rad[3]
+                self.data.ctrl[4] = angular_action[4] * self.semiamplitude_rad[4]
             else:
-                self.data.qfrc_actuator[6:11] = np.zeros(5)
+                self.data.qfrc_actuator[self.act_dof_ids] = 0.0
                 print("Bateria acabou!")
 
             mujoco.mj_step(self.model, self.data)

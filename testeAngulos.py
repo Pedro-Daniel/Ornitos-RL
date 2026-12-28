@@ -68,9 +68,9 @@ with mujoco.viewer.launch_passive(model, data) as viewer:
         
         # Mapeia [-1, 1] para os radianos máximos de cada junta
         # data.ctrl[:] = acao_senoide * limites_rad
-        data.ctrl[0] = acao_senoide * limites_rad[0]
+        data.ctrl[0] = 50.0
         data.ctrl[1] = -acao_senoide * limites_rad[1]
-        data.ctrl[2] = -acao_senoide * limites_rad[2]
+        data.ctrl[2] = 50.0
         data.ctrl[3] = -acao_senoide * limites_rad[3]
         data.ctrl[4] = acao_senoide * limites_rad[4]
         

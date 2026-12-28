@@ -13,7 +13,7 @@ xml_path = "Modelos XML/Peregrin_Model_ScotchYoke.xml"
 keys_pressed = set()
 # ctrl_cauda = 0.350 # Quase Trimado 2Hz
 # ctrl_cauda = 0.08 # Quase Trimado 3Hz
-ctrl_cauda = 0.1 # Quase Trimado 4.55Hz
+ctrl_cauda = 0.05 # Quase Trimado 4.55Hz
 ctrl_pitch = np.deg2rad(0.0)
 
 limites_graus = np.array([50.0, 35.0, 50.0, 35.0, 40.0])
@@ -95,9 +95,11 @@ def test_flapping_flight(v_initial):
             ctrl_cauda = np.clip(ctrl_cauda, -1.0, 1.0)
             data.ctrl[cauda] = ctrl_cauda * np.deg2rad(40)
 
-            data.ctrl[f_esq] = -sinal_asa * limites_rad[0]
-            data.ctrl[f_dir] = sinal_asa * limites_rad[2]
+            # data.ctrl[f_esq] = sinal_asa*limites_rad[0]
+            # data.ctrl[f_dir] = -sinal_asa*limites_rad[2]
 
+            data.ctrl[f_esq] = 30.0
+            data.ctrl[f_dir] = 30.0
 
             # 2. CONTROLE MANUAL DO PITCH (D/C)
             rampa2 = min(1.0, data.time / 0.05)

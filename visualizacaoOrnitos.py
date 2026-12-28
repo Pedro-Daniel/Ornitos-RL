@@ -27,7 +27,7 @@ env.unwrapped.telemetria = telemetria # Permite gravação a 500Hz se adicionado
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Arfagem/PPO_Voo_Reto_Coreless_Arfagem_5999760_steps.zip"
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Random_1/PPO_Voo_Reto_Coreless_Random_1_7299708_steps.zip"
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Random_2/PPO_Voo_Reto_Coreless_Random_2_8000000_steps"
-model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Peregrin_3/PPO_Voo_Reto_Peregrin_3_3900000_steps.zip"
+model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Peregrin_ScotchYoke/PPO_Voo_Reto_Peregrin_ScotchYoke_8500000_steps.zip"
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Quinada/PPO_Voo_Reto_Coreless_Quinada_2899884_steps.zip"
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Random/PPO_Voo_Reto_Coreless_Random_7999680_steps.zip"
 # model_path = "C:/Users/pedro/Desktop/Ornitos/sucessos/PPO_Voo_Reto_novo_25_3899844_steps_GOAT_igual_berkeley_otimizado.zip"
@@ -70,4 +70,4 @@ finally:
     env.close()
 
 # Abre o gerenciador de gráficos com a flag escolhida e botões de opção interativos
-# handle_flight_plots(telemetria, flag=FLAG_GRAFICO, janela_s=1.0)
+handle_flight_plots(telemetria, flag=FLAG_GRAFICO, janela_s=1.0)

@@ -1,8 +1,8 @@
 <mujoco model="Peregrin_Ornithopter_ScotchYoke">
     <compiler angle="degree" coordinate="local" inertiafromgeom="true"/>
-    
+
     <statistic center="0 0 50" extent="2"/>
-    
+
     <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81" density="1.225" viscosity="0.000018" wind="0 0 0">
         <flag energy="enable"/>
     </option>
@@ -25,8 +25,8 @@
         <material name="joint_visual" rgba="1 0 0 1"/>
         <material name="motor_internal" rgba="0.5 0 0 1"/>
         <material name="motor_internal_2" rgba="0.1 0.5 0.1 1"/>
-        <material name="scotch_crank" rgba="0.9 0.6 0.1 1"/>
-        <material name="scotch_yoke" rgba="0.7 0.7 0.7 0.85"/>
+        <material name="yoke_metal" rgba="0.85 0.65 0.10 0.95"/>
+        <material name="yoke_slider" rgba="0.95 0.35 0.10 0.95"/>
 
         <texture name="grid" type="2d" builtin="checker" rgb1=".1 .2 .3"
         rgb2=".2 .3 .4" width="300" height="300"/>
@@ -38,7 +38,7 @@
 
         <geom name="floor" type="plane" material="grid" size="400 400 0.1"/>
 
-        <!-- <body name="target" mocap="true" pos="0 0 50">
+        <body name="target" mocap="true" pos="0 0 50">
             <geom type="sphere" size="0.05" rgba="1 0 0 0.5" contype="0" conaffinity="0"/>
         </body>
 
@@ -60,137 +60,138 @@
 
         <body name="target_fut_0" mocap="true" pos="0 0 50">
             <geom type="sphere" size="0.05" rgba="1 0.5 0 0.5" contype="0" conaffinity="0"/>
-        </body> -->
+        </body>
 
-        <!-- CORPO PRINCIPAL (FALCÃO PEREGRINO — COM DOIS MECANISMOS SCOTCH YOKE INDEPENDENTES) -->
-        <!-- Baseado em Peregrin_Model_4.xml; massa total preservada em 316.0 g -->
+        <!-- CORPO PRINCIPAL (FALCÃO PEREGRINO — DOIS SCOTCH YOKES INDEPENDENTES) -->
+        <!-- Massa total = 316.00 g | CG idêntico ao Peregrin_Model_4.xml: (-0.018964, 0, -0.021835) m -->
+        <!-- IMPORTANTE: os corpos dos Scotch Yokes ficam APÓS a cauda para preservar qpos[7:12] = [q1..q5] -->
         <body name="torso" pos="0 0 50">
             <freejoint name="root"/>
 
-            <!-- Tubo de Pitot no bico exato da fuselagem -->
+            <!-- Tubo de Pitot no bico exato da fuselagem (eq6: x = -3/200 + sqrt(3)/16, z = -1/40) -->
             <site name="pitot_site" pos="0.093253 0 -0.025000" size="0.008" rgba="0.3 0.3 0.3 0"/>
 
-            <!-- CG calculado em qpos = 0 (praticamente idêntico ao Peregrin_Model_4.xml) -->
-            <site name="cg_origin_site" pos="-0.018832 0 -0.021835" size="0.004" rgba="1 1 1 0.5"/>
+            <!-- CG nominal (idêntico ao Peregrin_Model_4.xml) -->
+            <site name="cg_origin_site" pos="-0.018964 0.000000 -0.021835" size="0.004" rgba="1 1 1 0.5"/>
 
-            <!-- Fuselagem Principal -->
+            <!-- Fuselagem Principal (eq6 transladada) -->
             <geom name="fuselagem" type="ellipsoid" pos="-0.015000 0 -0.025000" size="0.108253 0.054127 0.038273" mass="0.09" material="carbon_fiber" contype="1" conaffinity="1"/>
 
-            <!-- Servos/músculos da cauda e pitch das asas (inalterados) -->
+            <!-- Servo/músculos da cauda (16g) posicionados exatamente na junta cauda_pitch -->
             <geom name="m_tail_mass" type="sphere" pos="-0.099622 0 -0.025000" size="0.005" mass="0.016" material="motor_internal"/>
+
+            <!-- Motores de flap (59g cada + 4g de cada mecanismo Scotch Yoke = 63g por lado) -->
+            <geom name="m_flap_l_mass" type="sphere" pos="-0.010474 0.01 -0.025" size="0.008" mass="0.059" material="motor_internal_2"/>
+            <geom name="m_flap_r_mass" type="sphere" pos="-0.010474 -0.01 -0.025" size="0.008" mass="0.059" material="motor_internal_2"/>
             <geom name="m_pitch_l_mass" type="sphere" pos="0.004526 0.01 -0.025" size="0.005" mass="0.016" material="motor_internal"/>
             <geom name="m_pitch_r_mass" type="sphere" pos="0.004526 -0.01 -0.025" size="0.005" mass="0.016" material="motor_internal"/>
 
-            <!-- Massas dos atuadores rotativos de flap (61g cada; 2g por lado alocados às peças do Scotch Yoke) -->
-            <geom name="m_flap_l_mass" type="sphere" pos="-0.010474 0.01 -0.025" size="0.008" mass="0.061" material="motor_internal_2"/>
-            <geom name="m_flap_r_mass" type="sphere" pos="-0.010474 -0.01 -0.025" size="0.008" mass="0.061" material="motor_internal_2"/>
+            <!-- ==================== SUPERFÍCIES DE VOO (qpos[7:12]) ==================== -->
 
-            <!-- ========================================================================= -->
-            <!-- SUPERFÍCIES DE VOO (ORDEM MANTIDA: qpos[7:12] = q1, q2, q3, q4, q5)       -->
-            <!-- ========================================================================= -->
-
-            <!-- ASA ESQUERDA: q1_flap_esq agora é acionada passivamente pelo Scotch Yoke esquerdo -->
-            <!-- damping reduzido para 0.002 (atrito de mancal), pois o damping do servo não se aplica aqui -->
+            <!-- ASA ESQUERDA: qpos[7] = q1_flap_esq, qpos[8] = q2_pitch_esq -->
+            <!-- damping de q1 reduzido para atrito de mancal (0.002), evitando perda artificial do antigo servo -->
             <body name="asa_esq_flap" pos="0 0.020339 0">
                 <joint name="q1_flap_esq" type="hinge" axis="1 0 0" limited="true" range="-50 50" damping="0.002"/>
                 <geom type="cylinder" size="0.005 0.005" mass="0.006" material="joint_visual"/>
-                
+
                 <body name="asa_esq_pitch" pos="0 0.00249 0">
-                    <joint name="q2_pitch_esq" type="hinge" axis="0 1 0" range="-35 35" damping="0.0525"/>
+                    <joint name="q2_pitch_esq" type="hinge" axis="0 1 0" limited="true" range="-35 35" damping="0.0525"/>
                     <geom type="cylinder" size="0.005 0.005" mass="0.003" material="joint_visual" euler="90 0 0"/>
-                    
+
                     <body name="asa_esq">
                         <geom name="wing_l" type="ellipsoid" fluidshape="ellipsoid" pos="0 0.237171 0" size="0.079057 0.237171 0.005" mass="0.011" material="wing_mylar" fluidcoef="0.2 0.12 1.5 3.14 1.0"/>
                     </body>
                 </body>
             </body>
 
-            <!-- ASA DIREITA: q3_flap_dir agora é acionada passivamente pelo Scotch Yoke direito -->
+            <!-- ASA DIREITA: qpos[9] = q3_flap_dir, qpos[10] = q4_pitch_dir -->
             <body name="asa_dir_flap" pos="0 -0.020339 0">
                 <joint name="q3_flap_dir" type="hinge" axis="1 0 0" limited="true" range="-50 50" damping="0.002"/>
                 <geom type="cylinder" size="0.005 0.005" mass="0.006" material="joint_visual"/>
-                
+
                 <body name="asa_dir_pitch" pos="0 -0.00249 0">
-                    <joint name="q4_pitch_dir" type="hinge" axis="0 1 0" range="-35 35" damping="0.0525"/>
+                    <joint name="q4_pitch_dir" type="hinge" axis="0 1 0" limited="true" range="-35 35" damping="0.0525"/>
                     <geom type="cylinder" size="0.005 0.005" mass="0.003" material="joint_visual" euler="90 0 0"/>
-                    
+
                     <body name="asa_dir">
                         <geom name="wing_r" type="ellipsoid" fluidshape="ellipsoid" pos="0 -0.237171 0" size="0.079057 0.237171 0.005" mass="0.011" material="wing_mylar" fluidcoef="0.2 0.12 1.5 3.14 1.0"/>
                     </body>
                 </body>
             </body>
 
-            <!-- CAUDA -->
+            <!-- CAUDA: qpos[11] = q5_pitch_tail -->
             <body name="cauda_pitch" pos="-0.099622 0 -0.025000">
-                <joint name="q5_pitch_tail" type="hinge" axis="0 1 0" range="-40 40" damping="0.0525"/>
+                <joint name="q5_pitch_tail" type="hinge" axis="0 1 0" limited="true" range="-40 40" damping="0.0525"/>
                 <geom type="cylinder" size="0.005 0.005" mass="0.003" material="joint_visual" euler="90 0 0"/>
-                
+
                 <body name="cauda">
                     <geom name="tail_geom" type="ellipsoid" fluidshape="ellipsoid" pos="-0.075378 0 0" size="0.075378 0.106600 0.005" mass="0.009" material="wing_mylar" fluidcoef="0.2 0.12 1.5 3.14 1.0"/>
                 </body>
             </body>
 
-            <!-- ========================================================================= -->
-            <!-- MECANISMOS SCOTCH YOKE (APÓS cauda_pitch: qpos[12:18], qvel[11:17])       -->
-            <!-- Raio da manivela r_c = 15 mm -> curso z = ±15 mm -> q_flap = ±50.0° exato -->
-            <!-- ========================================================================= -->
+            <!-- ==================== MECANISMOS SCOTCH YOKE INTERNOS (qpos[12:18]) ==================== -->
+            <!-- Raio da manivela r = 0.015 m (curso total = 3.0 cm), centro em x = -0.010474, y = ±0.022, z = -0.025 -->
+            <!-- Conversão linear (pinhão/cremalheira): k = (50° em rad) / 0.015 m = 58.177642 rad/m -->
+            <!-- Para omega_l = omega_r > 0: q1 = +50°*sin(theta_l) e q3 = -50°*sin(theta_r) (ambas sobem em fase!) -->
 
-            <!-- SCOTCH YOKE ESQUERDO (rotação contínua em +X levanta a asa esquerda em +Z quando sin(phi) > 0) -->
-            <body name="crank_esq" pos="0 0.020000 -0.025000">
-                <joint name="q_crank_esq" type="hinge" axis="1 0 0" limited="false" damping="0.001" armature="0.0002"/>
-                <geom name="crank_arm_l" type="capsule" fromto="0 0 0 0 0.015000 0" size="0.002" mass="0.0008" material="scotch_crank"/>
-                <geom name="crank_pin_l" type="sphere" pos="0 0.015000 0" size="0.0025" mass="0.0002" material="joint_visual"/>
+            <!-- SCOTCH YOKE ESQUERDO: qpos[12]=q_crank_esq, qpos[13]=q_yoke_z_esq, qpos[14]=q_slot_y_esq -->
+            <body name="crank_l" pos="-0.010474 0.022000 -0.025000">
+                <!-- armature = 4e-4 kg·m² representa inércia refletida do rotor/redução no eixo da manivela -->
+                <joint name="q_crank_esq" type="hinge" axis="1 0 0" limited="false" damping="0.002" armature="0.0004"/>
+                <geom name="crank_hub_l" type="cylinder" size="0.004 0.002" euler="0 90 0" mass="0.002" material="yoke_metal"/>
+                <geom name="crank_arm_l" type="capsule" fromto="0 0 0 0 0.015000 0" size="0.0018" mass="0" material="yoke_metal"/>
+                <geom name="crank_pin_l" type="cylinder" pos="0 0.015000 0" size="0.002 0.003" euler="0 90 0" mass="0" material="yoke_slider"/>
             </body>
 
-            <body name="yoke_z_esq" pos="0 0.020000 -0.025000">
-                <joint name="s_yoke_z_esq" type="slide" axis="0 0 1" limited="true" range="-0.016 0.016" damping="0.005"/>
-                <geom name="yoke_slot_l" type="box" size="0.002 0.018000 0.0025" mass="0.0005" material="scotch_yoke"/>
-
-                <!-- Bloco deslizante horizontal dentro da fenda do garfo (permite z = r_c*sin(phi), y = r_c*cos(phi)) -->
-                <body name="yoke_block_esq" pos="0 0.015000 0">
-                    <joint name="s_yoke_y_esq" type="slide" axis="0 1 0" limited="true" range="-0.032 0.002" damping="0.001"/>
-                    <geom name="yoke_blk_l" type="box" size="0.003 0.003 0.003" mass="0.0005" material="scotch_crank"/>
+            <body name="yoke_z_l" pos="-0.010474 0.022000 -0.025000">
+                <!-- Deslocamento vertical harmônico: s_z_l = +r * sin(q_crank_esq) -->
+                <joint name="q_yoke_z_esq" type="slide" axis="0 0 1" limited="true" range="-0.0155 0.0155" damping="0.002"/>
+                <geom name="yoke_bar_l" type="box" size="0.0015 0.0165 0.0025" mass="0.001" material="yoke_metal"/>
+                <body name="slot_slider_l" pos="0 0.015000 0">
+                    <!-- Pino desliza livremente ao longo do rasgo horizontal em Y: s_y_l in [-0.030, 0.000] m -->
+                    <joint name="q_slot_y_esq" type="slide" axis="0 1 0" limited="true" range="-0.031 0.001" damping="0.001"/>
+                    <geom name="slot_slider_geom_l" type="box" size="0.0022 0.0025 0.0025" mass="0.001" material="yoke_slider"/>
                 </body>
             </body>
 
-            <!-- SCOTCH YOKE DIREITO (espelhado: axis=-X e pino em -Y -> phi positivo também levanta a asa direita) -->
-            <body name="crank_dir" pos="0 -0.020000 -0.025000">
-                <joint name="q_crank_dir" type="hinge" axis="-1 0 0" limited="false" damping="0.001" armature="0.0002"/>
-                <geom name="crank_arm_r" type="capsule" fromto="0 0 0 0 -0.015000 0" size="0.002" mass="0.0008" material="scotch_crank"/>
-                <geom name="crank_pin_r" type="sphere" pos="0 -0.015000 0" size="0.0025" mass="0.0002" material="joint_visual"/>
+            <!-- SCOTCH YOKE DIREITO: qpos[15]=q_crank_dir, qpos[16]=q_yoke_z_dir, qpos[17]=q_slot_y_dir -->
+            <!-- Pino espelhado em (0, -r, 0) para garantir batimento simétrico com omega_l = omega_r > 0 -->
+            <body name="crank_r" pos="-0.010474 -0.022000 -0.025000">
+                <joint name="q_crank_dir" type="hinge" axis="1 0 0" limited="false" damping="0.002" armature="0.0004"/>
+                <geom name="crank_hub_r" type="cylinder" size="0.004 0.002" euler="0 90 0" mass="0.002" material="yoke_metal"/>
+                <geom name="crank_arm_r" type="capsule" fromto="0 0 0 0 -0.015000 0" size="0.0018" mass="0" material="yoke_metal"/>
+                <geom name="crank_pin_r" type="cylinder" pos="0 -0.015000 0" size="0.002 0.003" euler="0 90 0" mass="0" material="yoke_slider"/>
             </body>
 
-            <body name="yoke_z_dir" pos="0 -0.020000 -0.025000">
-                <joint name="s_yoke_z_dir" type="slide" axis="0 0 1" limited="true" range="-0.016 0.016" damping="0.005"/>
-                <geom name="yoke_slot_r" type="box" size="0.002 0.018000 0.0025" mass="0.0005" material="scotch_yoke"/>
-
-                <body name="yoke_block_dir" pos="0 -0.015000 0">
-                    <joint name="s_yoke_y_dir" type="slide" axis="0 -1 0" limited="true" range="-0.032 0.002" damping="0.001"/>
-                    <geom name="yoke_blk_r" type="box" size="0.003 0.003 0.003" mass="0.0005" material="scotch_crank"/>
+            <body name="yoke_z_r" pos="-0.010474 -0.022000 -0.025000">
+                <!-- Deslocamento vertical harmônico espelhado: s_z_r = -r * sin(q_crank_dir) -->
+                <joint name="q_yoke_z_dir" type="slide" axis="0 0 1" limited="true" range="-0.0155 0.0155" damping="0.002"/>
+                <geom name="yoke_bar_r" type="box" size="0.0015 0.0165 0.0025" mass="0.001" material="yoke_metal"/>
+                <body name="slot_slider_r" pos="0 -0.015000 0">
+                    <!-- Pino desliza livremente ao longo do rasgo horizontal em Y: s_y_r in [0.000, +0.030] m -->
+                    <joint name="q_slot_y_dir" type="slide" axis="0 1 0" limited="true" range="-0.001 0.031" damping="0.001"/>
+                    <geom name="slot_slider_geom_r" type="box" size="0.0022 0.0025 0.0025" mass="0.001" material="yoke_slider"/>
                 </body>
             </body>
         </body>
     </worldbody>
 
     <equality>
-        <!-- 1. Acoplamento pino-fenda exato (anchor="0 0 0" no frame local de body1 coincide com o pino em qpos=0) -->
-        <connect name="scotch_pin_esq" body1="yoke_block_esq" body2="crank_esq" anchor="0 0 0" solref="0.004 1"/>
-        <connect name="scotch_pin_dir" body1="yoke_block_dir" body2="crank_dir" anchor="0 0 0" solref="0.004 1"/>
+        <!-- Vínculo pino-no-rasgo (Scotch Yoke) + transmissão linear cremalheira-pinhão (rad/m) -->
+        <!-- solref=[0.004, 1.0] e solimp rígido garantem cinemática precisa a dt=0.002 s -->
+        <connect name="yoke_pin_esq" body1="crank_l" body2="slot_slider_l" anchor="0 0.015000 0" solref="0.004 1" solimp="0.95 0.99 0.001"/>
+        <joint name="rack_pinion_esq" joint1="q1_flap_esq" joint2="q_yoke_z_esq" polycoef="0 58.177642 0 0 0" solref="0.004 1" solimp="0.95 0.99 0.001"/>
 
-        <!-- 2. Conversão linear-rotacional exata (cremalheira/pinhão): -->
-        <!--    polycoef usa SEMPRE unidades SI (rad e m), independente de angle="degree"! -->
-        <!--    K = deg2rad(50) / 0.015 m = 58.177642 rad/m -->
-        <joint name="rack_flap_esq" joint1="q1_flap_esq" joint2="s_yoke_z_esq" polycoef="0 58.177642 0 0 0" solref="0.004 1"/>
-        <joint name="rack_flap_dir" joint1="q3_flap_dir" joint2="s_yoke_z_dir" polycoef="0 -58.177642 0 0 0" solref="0.004 1"/>
+        <connect name="yoke_pin_dir" body1="crank_r" body2="slot_slider_r" anchor="0 -0.015000 0" solref="0.004 1" solimp="0.95 0.99 0.001"/>
+        <joint name="rack_pinion_dir" joint1="q3_flap_dir" joint2="q_yoke_z_dir" polycoef="0 58.177642 0 0 0" solref="0.004 1" solimp="0.95 0.99 0.001"/>
     </equality>
 
     <actuator>
-        <!-- Motores rotativos contínuos de velocidade (ctrlrange em rad/s -> 0 a 35 rad/s = 0 a 5.57 Hz) -->
-        <!-- Exemplo ~14 W pico por asa (28 W total): tau_stall = 1.60 N.m, w_nl = 35 rad/s -> kv = 1.60/35 = 0.0457 -->
-        <!-- (Para manter os mesmos 7 W pico/asa do SDS6302, use kv="0.0229" e forcerange="-0.80 0.80") -->
-        <velocity name="motor_q1" joint="q_crank_esq" kv="0.0457" ctrllimited="true" ctrlrange="0 35" forcelimited="true" forcerange="-1.60 1.60"/>
+        <!-- Motores de batimento: controle de VELOCIDADE angular da manivela (ctrl em rad/s; 31.416 rad/s = 5.0 Hz) -->
+        <!-- A ordem [q1, q2, q3, q4, q5] é preservada para compatibilidade com a rede neural -->
+        <velocity name="motor_q1" joint="q_crank_esq" kv="0.5" ctrllimited="true" ctrlrange="-43.982 43.982" forcelimited="true" forcerange="-4.0 4.0"/>
         <position name="motor_q2" joint="q2_pitch_esq" kp="3.93" ctrllimited="true" ctrlrange="-35 35" forcelimited="true" forcerange="-0.687 0.687"/>
-        <velocity name="motor_q3" joint="q_crank_dir" kv="0.0457" ctrllimited="true" ctrlrange="0 35" forcelimited="true" forcerange="-1.60 1.60"/>
+        <velocity name="motor_q3" joint="q_crank_dir" kv="0.5" ctrllimited="true" ctrlrange="-43.982 43.982" forcelimited="true" forcerange="-4.0 4.0"/>
         <position name="motor_q4" joint="q4_pitch_dir" kp="3.93" ctrllimited="true" ctrlrange="-35 35" forcelimited="true" forcerange="-0.687 0.687"/>
         <position name="motor_q5" joint="q5_pitch_tail" kp="3.93" ctrllimited="true" ctrlrange="-40 40" forcelimited="true" forcerange="-0.687 0.687"/>
     </actuator>
