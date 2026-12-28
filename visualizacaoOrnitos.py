@@ -24,10 +24,10 @@ env.unwrapped.telemetria = telemetria # Permite gravação a 500Hz se adicionado
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Normalized/PPO_Voo_Reto_Normalized_7499700_steps.zip"
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless/PPO_Voo_Reto_Coreless_2999880_steps.zip"
 model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Arfagem/PPO_Voo_Reto_Coreless_Arfagem_5999760_steps.zip"
-model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Random_1/PPO_Voo_Reto_Coreless_Random_1_7999680_steps.zip"
+# model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Random_1/PPO_Voo_Reto_Coreless_Random_1_7999680_steps.zip"
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Quinada/PPO_Voo_Reto_Coreless_Quinada_2899884_steps.zip"
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Coreless_Random/PPO_Voo_Reto_Coreless_Random_7999680_steps.zip"
-model_path = "C:/Users/pedro/Desktop/Ornitos/sucessos/PPO_Voo_Reto_novo_25_3899844_steps_GOAT_igual_berkeley_otimizado.zip"
+# model_path = "C:/Users/pedro/Desktop/Ornitos/sucessos/PPO_Voo_Reto_novo_25_3899844_steps_GOAT_igual_berkeley_otimizado.zip"
 
 
 # model_path = "C:/Users/pedro/Desktop/Ornitos/models/PPO_Voo_Reto_Normalized_Randomized/PPO_Voo_Reto_Normalized_Randomized_7899684_steps.zip"

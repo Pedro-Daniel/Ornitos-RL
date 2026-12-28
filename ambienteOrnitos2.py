@@ -15,7 +15,7 @@ XML_PATH = "Modelos XML/Current_Model.xml"
 
 PARAM_RANDOMIZATION = False  # Estágio 2: Física, aerodinâmica, vento e lançamento
 SENSOR_NOISE = False         # Estágio 3: Bias por episódio + ruído gaussiano nos 13 sensores
-NORMALIZAR_OBS = False        # SEMPRE TRUE - Normalização por constantes fixas (portável para C/ESP32)
+NORMALIZAR_OBS = True        # SEMPRE TRUE - Normalização por constantes fixas (portável para C/ESP32)
 
 VISUALIZAR_VENTO = True      # Exibe seta 2m acima da aeronave se houver vento (1.0 m/s = 1.0 m)
 

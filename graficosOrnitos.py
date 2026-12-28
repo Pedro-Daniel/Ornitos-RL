@@ -146,10 +146,10 @@ def handle_flight_plots(telemetria: TelemetriaOrnitos, flag="action_4_actual", j
 
         if "Direita" in estado_ui["lado"]:
             idx_flap, idx_pitch, idx_tail = 2, 3, 4
-            nomes = ["Flap Dir (q3 - MG995)", "Pitch Dir (q4 - MG90S)", "Cauda (q5 - MG90S)"]
+            nomes = ["Flap Dir (q3 - SDS6302)", "Pitch Dir (q4 - SDS1601)", "Cauda (q5 - SDS1601)"]
         else:
             idx_flap, idx_pitch, idx_tail = 0, 1, 4
-            nomes = ["Flap Esq (q1 - MG995)", "Pitch Esq (q2 - MG90S)", "Cauda (q5 - MG90S)"]
+            nomes = ["Flap Esq (q1 - SDS6302)", "Pitch Esq (q2 - SDS1601)", "Cauda (q5 - SDS1601)"]
 
         cores = ["#1f77b4", "#ff7f0e", "#2ca02c"]
         indices = [idx_flap, idx_pitch, idx_tail]
@@ -212,8 +212,8 @@ def handle_flight_plots(telemetria: TelemetriaOrnitos, flag="action_4_actual", j
                 ax2.plot(t_500, corrente[mask_500, idx], color=cor, lw=1.8, label=lbl)
 
             ax2.plot(t_500, corrente_ubec[mask_500], color="black", linestyle=":", lw=2.0,
-                     label="Soma Total (5 Servos no UBEC)")
-            ax2.set_title("Corrente Elétrica Exigida pelos Servos e Dreno Total no UBEC (500Hz)",
+                     label="Soma Total (5 Servos)")
+            ax2.set_title("Corrente Elétrica Exigida pelos Servos (500Hz)",
                           fontsize=10, fontweight="bold")
             ax2.set_ylabel("Corrente (A)")
             ax2.set_xlabel("Time (s)")
